@@ -670,3 +670,82 @@ export interface CustomPreset {
   inputs: Partial<BudgetInputs>;
   createdAt: string; // ISO timestamp
 }
+
+// ─── Pro Forma Financial Engine (E14) ────────────────────────────────────────
+
+/** A one-time income or expense event layered onto a specific forecast month. */
+export interface ProFormaOneTimeEvent {
+  /** 0 = anchor month, 1 = one month later, etc. */
+  monthOffset: number;
+  amount: number;
+  type: 'income' | 'expense';
+  label: string;
+}
+
+/** Actuals entry for a specific month — reconciles forecast against reality. */
+export interface ProFormaActualsEntry {
+  /** YYYY-MM */
+  month: string;
+  actualIncome?: number;
+  actualExpenses?: number;
+}
+
+/** Options for building a rolling pro forma forecast. */
+export interface ProFormaForecastOptions {
+  /** Number of months to project. Default: 12. */
+  forecastMonths?: number;
+  /** Starting month in YYYY-MM format. Defaults to current calendar month. */
+  anchorMonth?: string;
+  /** Annual income growth rate, e.g. 0.05 for 5%. Default: 0. */
+  annualIncomeGrowthRate?: number;
+  /** Annual expense growth rate, e.g. 0.03 for 3% inflation. Default: 0. */
+  annualExpenseGrowthRate?: number;
+  /** One-time events (bonuses, large purchases, etc.) layered onto the forecast. */
+  oneTimeEvents?: ProFormaOneTimeEvent[];
+  /** Monthly actuals used to reconcile and compute variance. */
+  actuals?: ProFormaActualsEntry[];
+}
+
+/** One row in the rolling pro forma forecast — one calendar month. */
+export interface ProFormaMonthlyProjection {
+  /** YYYY-MM */
+  month: string;
+  projectedIncome: number;
+  projectedExpenses: number;
+  /** projectedIncome − projectedExpenses */
+  projectedFreeCashFlow: number;
+  /** null when no actuals have been entered for this month */
+  actualIncome: number | null;
+  actualExpenses: number | null;
+  /** actualIncome − actualExpenses; null when actuals are incomplete */
+  actualFreeCashFlow: number | null;
+  /**
+   * Real-dollar impact of divergence: actualFreeCashFlow − projectedFreeCashFlow.
+   * Zero when actuals are unavailable (future months).
+   */
+  varianceImpact: number;
+  cumulativeProjectedFreeCashFlow: number;
+  /** Running total of all variance impacts to date. */
+  cumulativeVarianceImpact: number;
+}
+
+/** High-level financial impact summary across the full forecast horizon. */
+export interface ProFormaImpactSummary {
+  months: number;
+  totalProjectedFreeCashFlow: number;
+  /** Net dollar gain/loss versus plan from all actuals so far. */
+  totalVarianceImpact: number;
+  /** Projected free cash flow in the last month (run rate). */
+  endingProjectedRunRate: number;
+  /** Actual FCF in the last month if actuals exist; null otherwise. */
+  endingActualRunRate: number | null;
+  /** Count of projected months where FCF < 0. */
+  deficitMonthsProjected: number;
+  /** Count of actual months where FCF < 0. */
+  deficitMonthsActual: number;
+  /**
+   * Month index (0-based) at which cumulative projected FCF first turns negative.
+   * null when it stays positive throughout the forecast.
+   */
+  projectedRunwayMonths: number | null;
+}
