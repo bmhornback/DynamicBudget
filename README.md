@@ -49,16 +49,19 @@ Take your overall salary, subtract taxes, ensure savings, and dynamically alloca
 - 📈 **Local-only product analytics** — Track preset usage, rebalance runs, learn CTA clicks, and feedback submissions in browser storage only
 - 🔐 **Own Your Data** — All data is stored locally in your browser—no accounts, no servers
 
-### Pro Forma Financial Engine *(in progress — E14)*
-- 📋 **Rolling 12-month forecast** — Driver-based pro forma projection using your current income and expense levels, with configurable annual growth rates (raises, inflation)
-- 🎯 **One-time event modeling** — Layer bonuses, large purchases, job changes, or any lump-sum onto specific forecast months
-- 🔄 **Actuals reconciliation** — Enter real income/expenses for past months; the engine instantly surfaces the dollar variance vs. plan
-- 💬 **Variance explanation** — Plain-language narrative for each reconciled month: which driver (income vs. expense) is responsible and how much it matters
-- 📊 **Impact summary** — Headline metrics: total projected free cash flow, total variance to date, projected deficit months, and monthly run rate
-- 📊 **Cash flow statement** — structured monthly view: inflows, fixed outflows, variable outflows, investing, and financing rows; `netCashFlow` = `remainingMonthlyBuffer`
-- 🌉 **Net worth bridge** — month-by-month wealth accumulation including all savings vehicles (401k/IRA/HSA + after-tax); applies blended growth rate to existing balance
-- ⚖️ **Scenario impact comparator** — compare any two budget scenarios at 3-, 6-, and 12-month horizons: Δ cumulative free cash flow, Δ savings, Δ debt payoff timeline, Δ projected net worth
-- 🔜 **Coming:** `ProFormaDashboard` component (forecast chart + variance table), sensitivity sliders (income/expense ±%), recommendation impact badges
+### Pro Forma Financial Engine *(E14 — complete)*
+- 📋 **Rolling 12-month forecast** — driver-based projection using current income and expense levels, with configurable annual growth rates (raises, inflation)
+- 🎯 **One-time event modeling** — layer bonuses, large purchases, job changes onto specific forecast months
+- 🔄 **Actuals reconciliation** — enter real income/expenses; instant dollar variance vs plan
+- 💬 **Variance explanation** — plain-language narrative identifying the dominant driver per month
+- 📊 **Impact summary** — total projected FCF, total variance, projected deficit months, run rate
+- 📊 **Cash flow statement** — structured monthly view: inflows, fixed/variable outflows, investing, financing
+- 🌉 **Net worth bridge** — month-by-month wealth accumulation (all savings vehicles; blended growth rate)
+- ⚖️ **Scenario impact comparator** — Δ FCF, Δ savings, Δ debt payoff, Δ net worth at 3/6/12 months
+- 📈 **12-month forecast chart** — projected FCF line, actual FCF overlay, variance bars; live updates
+- 🎛️ **Sensitivity sliders** — income growth (0–20%/yr) and expense growth (0–10%/yr) compound in real time
+- 🗓️ **One-time event editor** — add/remove events at any forecast month directly on the dashboard
+- 💡 **Recommendation impact badges** — high-signal recommendations show annual $ savings if addressed
 
 - 🏦 **Paycheck calculator** — Select your pay frequency (weekly, bi-weekly, semi-monthly, or monthly) and see every budget line translated into per-paycheck amounts; includes a deduction waterfall (gross → pre-tax → taxes → take-home) and a per-paycheck allocation view with spend-ratio bars
 - 📊 **Irregular income scenarios** — Set a monthly income variability % (ideal for freelancers and commission earners) to instantly see your budget at the P25 (bad month), P50 (typical), and P75 (good month) income levels; at-risk variable expenses are surfaced automatically when a bad month would push you into deficit
@@ -73,7 +76,7 @@ Take your overall salary, subtract taxes, ensure savings, and dynamically alloca
 - ✅ MCP server package metadata prepared for public distribution
 - ✅ Accounting connector framework added for provider-agnostic sync registry, category mapping, and sync status/error surfacing
 - ✅ Documentation refresh completed for MCP/Pages setup and remaining integration tasks
-- ✅ **Pro Forma Financial Engine (E14-T1–T4):** Rolling 12-month forecast engine, actuals reconciliation, variance explanation, and impact summary — 33 new tests
+- ✅ **Pro Forma Financial Engine (E14 — all 10 tasks complete):** 12-month forecast engine, actuals reconciliation, cash flow statements, net worth bridge, scenario impact comparator, ProFormaDashboard with sensitivity sliders + event editor + variance table, recommendation impact badges
 - 🌐 Support for 2027 tax year (once IRS publishes brackets)
 
 ## Getting Started
@@ -257,16 +260,14 @@ npm run lint             # ESLint check
 
 ## Roadmap
 
-**Current focus:** pro forma financial engine — turning snapshot budgeting into a living, driver-based forecast with actuals reconciliation:
-1. E14-T5/T6 — cash flow statement, net worth bridge, scenario impact comparator
-2. E14-T8/T9/T10 — ProFormaDashboard component, sensitivity sliders, recommendation impact badges
+**Current focus:** Epic 14 (Pro Forma Financial Engine) is complete — all 10 tasks shipped. Next priorities are backend provider evaluation and broader accounting integrations.
 
 See [DEV_PLAN.md](./DEV_PLAN.md) for the full development roadmap organized by epic:
 
 - **v1.0 closeout** (current): Stability, accessibility, typing cleanup, and roadmap rebaseline
 - **v1.5 — Grow It**: Multi-scenario comparison, debt payoff ✅, homeowner mode, export/share
 - **v2.0 — Platform**: Optional provider-agnostic cloud sync, deterministic AI decision support, receipt ingestion, and accounting integrations
-- **v2.5 — Living Pro Forma**: Rolling forecast engine ✅ (E14-T1–T4), cash flow statements, scenario impact comparator, sensitivity analysis, and recommendation impact badges
+- **v2.5 — Living Pro Forma**: Rolling forecast engine ✅, cash flow statements ✅, scenario impact comparator ✅, sensitivity sliders ✅, ProFormaDashboard ✅, recommendation impact badges ✅ — Epic 14 complete
 - **E1-T7b (GitHub Pages deployment)** ✅: `.github/workflows/deploy-pages.yml` publishes the static export to Pages
 - **E10-T1 (Calc Engine Library)** ✅: All 12 core calculation modules verified React/browser-free; public API documented with JSDoc; test coverage raised to 95%+ on public API
 - **E10-T2 (MCP Tool Schemas)** ✅: JSON Schema definitions for 5 MCP tools in `mcp/schemas/`; full reference in `mcp/MCP_TOOLS.md`

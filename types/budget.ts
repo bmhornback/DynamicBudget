@@ -504,6 +504,8 @@ export interface Recommendation {
   detail?: string;
   score?: number;
   trace?: DecisionTrace;
+  /** Annual dollar impact if this recommendation is acted on (positive = money freed up). */
+  impact12Mo?: number;
 }
 
 export interface DecisionTrace {

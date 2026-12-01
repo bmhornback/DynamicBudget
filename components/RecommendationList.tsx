@@ -30,6 +30,8 @@ const SEVERITY_STYLES = {
   },
 };
 
+import { formatCurrency } from '@/lib/formatters';
+
 export default function RecommendationList({ recommendations }: RecommendationListProps) {
   if (recommendations.length === 0) {
     return (
@@ -61,6 +63,11 @@ export default function RecommendationList({ recommendations }: RecommendationLi
                 {rec.detail && (
                   <p className={`text-xs mt-0.5 ${style.detail}`}>{rec.detail}</p>
                 )}
+              {rec.impact12Mo !== undefined && rec.impact12Mo > 0 && (
+                <p className="text-xs mt-1 font-medium text-green-700 dark:text-green-500">
+                  → up to {formatCurrency(rec.impact12Mo)}/yr freed if addressed
+                </p>
+              )}
                 <DecisionTracePanel recommendation={rec} />
               </div>
             </div>

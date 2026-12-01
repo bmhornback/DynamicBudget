@@ -900,18 +900,23 @@ States to add (in priority order based on population and no-income-tax interest)
   - `estimateDebtPayoffMonths`: no-debt, zero-balance, insufficient-payment, 0%-interest, extra-payoff shortening
   - `compareScenarioImpact`: three horizons, label defaults, identical=zero delta, salary/savings/debt/payoff directional correctness, horizon scaling
 
-### E14-T8 · ProFormaDashboard component 🔲 Planned
-- Rolling 12-month forecast chart (line: projected FCF, bar: variance impact)
-- Variance table showing projected vs actual per month with explanation text
-- One-time event editor (add bonus, large purchase, job change with month offset)
+### E14-T8 · ProFormaDashboard component ✅ Done
+- `components/ProFormaDashboard.tsx` — full-width card in BudgetDashboard with:
+  - 12-month projected FCF line chart; Actual FCF dotted line + variance bars (green/red) when actuals logged
+  - 4 headline metrics: 12-Mo FCF, monthly run rate, deficit months, variance to plan
+  - Collapsible one-time events editor: add/remove income or expense events by forecast month
+  - Collapsible actuals reconciliation table: enter actual income/expenses for the first 3 forecast months; auto-computes FCF and vs-plan variance with narrative explanations
 
-### E14-T9 · Sensitivity panel 🔲 Planned
-- Sliders: income ±% (simulates raise, commission miss, job loss), expense ±% (inflation, lifestyle creep)
-- Real-time impact preview: shows Δ to 12-month cumulative FCF and runway
+### E14-T9 · Sensitivity panel ✅ Done
+- Embedded in `ProFormaDashboard` as two sliders at the top of the card:
+  - Income growth rate: 0–20% annual, displayed in real time, colors blue
+  - Expense growth rate: 0–10% annual, displayed in real time, colors red
+- Forecast chart and all 4 headline metrics update instantly as sliders move
 
-### E14-T10 · Recommendations wired to pro forma impact 🔲 Planned
-- Each recommendation in `RecommendationList` gains a "12-month impact" badge showing projected FCF delta if the recommendation were acted on
-- Powered by `buildProFormaForecast` with/without the recommended change and the difference
+### E14-T10 · Recommendations wired to pro forma impact ✅ Done
+- Added `impact12Mo?: number` to `Recommendation` type in `types/budget.ts`
+- `enrichRecommendationsWithImpact` in `BudgetDashboard.tsx` computes annual dollar impact for high-signal recommendations: `lifestyle_high`, `housing_payment_high_takehome`, `car_costs_high`, `over_budget`
+- `RecommendationList` shows "→ up to $X/yr freed if addressed" badge on any recommendation with `impact12Mo > 0`
 
 ---
 
@@ -946,15 +951,11 @@ States to add (in priority order based on population and no-income-tax interest)
 - Epic 13-T1 through T3 complete (connector framework + QuickBooks read-only and reconciliation foundations)
 
 ### v2.5 — "Living Pro Forma"
-- Epic 14-T1 through T7 complete ✅ (types, rolling forecast, variance engine, cash flow statement, net worth bridge, scenario impact comparator, 68 total tests)
-- Epic 14-T8 through T10 (ProFormaDashboard component, sensitivity panel, recommendation impact badges)
+- Epic 14-T1 through T10 complete ✅ (all types, engine, statements, comparator, 68 tests, ProFormaDashboard, sensitivity panel, recommendation impact badges)
 
 ### Recommended execution order (next major phase)
-1. **E14-T8** `ProFormaDashboard` component (forecast chart + variance table + event editor)
-2. **E14-T9** sensitivity panel (income/expense sliders with live impact preview)
-3. **E14-T10** recommendations wired to 12-month pro forma impact
-4. E8-T1 backend provider evaluation + architecture decision
-5. E13-T4 through E13-T5 broader accounting connector expansion + accountant outputs
+1. E8-T1 backend provider evaluation + architecture decision
+2. E13-T4 through E13-T5 broader accounting connector expansion + accountant outputs
 
 ---
 
@@ -989,4 +990,4 @@ A task is **Done** when:
 
 ---
 
-*Last updated: 2026-12-01 — E14 Phase 2 (T5–T7): Added `lib/proFormaStatements.ts` with `buildCashFlowStatement`, `buildNetWorthBridge`, `estimateDebtPayoffMonths`, and `compareScenarioImpact`; new types in `types/budget.ts` (CashFlowCategory/Statement/Row, NetWorthBridgeOptions/Point, ScenarioImpactOptions/Horizon/Comparison); 35 new tests in `lib/__tests__/proFormaStatements.test.ts`. 467 total tests passing.*
+*Last updated: 2026-12-01 — E14 Phase 3 complete (T8–T10): `ProFormaDashboard.tsx` added with 12-month forecast chart, sensitivity sliders (income/expense growth), one-time event editor, and actuals reconciliation table; `impact12Mo` field added to `Recommendation` type; `enrichRecommendationsWithImpact` in `BudgetDashboard.tsx` for 4 key rec IDs; `RecommendationList` shows annual impact badge. Build passes, 467 tests green.*

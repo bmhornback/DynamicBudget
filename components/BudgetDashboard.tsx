@@ -46,6 +46,41 @@ import { calculateAnnualExpensePlan } from '@/lib/annualExpenses';
 import { generateDecisionSupportSummaries } from '@/lib/decisionSupport';
 import SinkingFundsCard from './SinkingFundsCard';
 import DecisionSupportCard from './DecisionSupportCard';
+import ProFormaDashboard from './ProFormaDashboard';
+
+// ─── Impact enrichment (E14-T10) ─────────────────────────────────────────────
+// For select high-signal recommendations, compute the annual dollar impact of
+// addressing the issue so users can see it on each recommendation card.
+function enrichRecommendationsWithImpact(
+  recommendations: Recommendation[],
+  breakdown: BudgetBreakdown
+): Recommendation[] {
+  return recommendations.map((rec) => {
+    let impact12Mo: number | undefined;
+    switch (rec.id) {
+      case 'lifestyle_high': {
+        const excess = breakdown.totalLifestyle - breakdown.netMonthlyIncome * 0.3;
+        if (excess > 0) impact12Mo = Math.round(excess * 12);
+        break;
+      }
+      case 'housing_payment_high_takehome': {
+        const excess = breakdown.totalHousing - breakdown.netMonthlyIncome * 0.4;
+        if (excess > 0) impact12Mo = Math.round(excess * 12);
+        break;
+      }
+      case 'car_costs_high': {
+        const excess = breakdown.totalTransportation - breakdown.netMonthlyIncome * 0.15;
+        if (excess > 0) impact12Mo = Math.round(excess * 12);
+        break;
+      }
+      case 'over_budget': {
+        impact12Mo = Math.round(breakdown.deficit * 12);
+        break;
+      }
+    }
+    return impact12Mo !== undefined ? { ...rec, impact12Mo } : rec;
+  });
+}
 
 interface BudgetDashboardProps {
   breakdown: BudgetBreakdown;
@@ -76,6 +111,10 @@ export default function BudgetDashboard({
     [annualExpensePlan, breakdown, goalProjections, inputs]
   );
   const paycheckBreakdown = useMemo(() => calculatePaycheckBreakdown(inputs, breakdown), [inputs, breakdown]);
+  const enrichedRecommendations = useMemo(
+    () => enrichRecommendationsWithImpact(recommendations, breakdown),
+    [recommendations, breakdown]
+  );
   const irregularIncomeAnalysis = useMemo(
     () => (inputs.incomeVariabilityPercent > 0 ? calculateIrregularIncomeAnalysis(inputs, breakdown) : null),
     [breakdown, inputs]
@@ -175,6 +214,11 @@ export default function BudgetDashboard({
         <AnnualProjectionChart breakdown={breakdown} inputs={inputs} />
       </DeferredRender>
 
+      {/* Pro Forma forecast — full width */}
+      <DeferredRender minHeight={420} placeholderLabel="Preparing pro forma forecast…">
+        <ProFormaDashboard inputs={inputs} breakdown={breakdown} />
+      </DeferredRender>
+
       {/* Detailed sections */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <PlanningAssumptionsCard breakdown={breakdown} inputs={inputs} rebalanceResult={rebalanceResult} />
@@ -201,7 +245,7 @@ export default function BudgetDashboard({
       </div>
 
       {/* Recommendations */}
-      <RecommendationList recommendations={recommendations} />
+      <RecommendationList recommendations={enrichedRecommendations} />
     </div>
   );
 }
