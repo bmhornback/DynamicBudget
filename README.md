@@ -55,7 +55,10 @@ Take your overall salary, subtract taxes, ensure savings, and dynamically alloca
 - 🔄 **Actuals reconciliation** — Enter real income/expenses for past months; the engine instantly surfaces the dollar variance vs. plan
 - 💬 **Variance explanation** — Plain-language narrative for each reconciled month: which driver (income vs. expense) is responsible and how much it matters
 - 📊 **Impact summary** — Headline metrics: total projected free cash flow, total variance to date, projected deficit months, and monthly run rate
-- 🔜 **Coming:** Cash flow statement, net worth bridge, scenario impact comparator (Δ runway / Δ savings / Δ debt payoff), sensitivity sliders, and recommendation impact badges
+- 📊 **Cash flow statement** — structured monthly view: inflows, fixed outflows, variable outflows, investing, and financing rows; `netCashFlow` = `remainingMonthlyBuffer`
+- 🌉 **Net worth bridge** — month-by-month wealth accumulation including all savings vehicles (401k/IRA/HSA + after-tax); applies blended growth rate to existing balance
+- ⚖️ **Scenario impact comparator** — compare any two budget scenarios at 3-, 6-, and 12-month horizons: Δ cumulative free cash flow, Δ savings, Δ debt payoff timeline, Δ projected net worth
+- 🔜 **Coming:** `ProFormaDashboard` component (forecast chart + variance table), sensitivity sliders (income/expense ±%), recommendation impact badges
 
 - 🏦 **Paycheck calculator** — Select your pay frequency (weekly, bi-weekly, semi-monthly, or monthly) and see every budget line translated into per-paycheck amounts; includes a deduction waterfall (gross → pre-tax → taxes → take-home) and a per-paycheck allocation view with spend-ratio bars
 - 📊 **Irregular income scenarios** — Set a monthly income variability % (ideal for freelancers and commission earners) to instantly see your budget at the P25 (bad month), P50 (typical), and P75 (good month) income levels; at-risk variable expenses are surfaced automatically when a bad month would push you into deficit
@@ -145,19 +148,20 @@ The generated app is static and can be hosted on GitHub Pages, Netlify, or any s
 ### File Structure
 ```
 lib/
-  budgetCalculations.ts   ← Core budget math
-  budgetHealthScore.ts    ← 0–100 score + thresholds
-  annualProjection.ts     ← 1/3/5/10-year savings projection (E4-T6)
-  analytics.ts            ← Local-only aggregate product event counters
-  formatters.ts           ← Number/currency formatting
-  longTermGoals.ts        ← Goal projections + literacy insights
-  proForma.ts             ← Pro forma forecast engine + variance reconciliation (E14)
-  rebalanceBudget.ts      ← 6 rebalancing strategies
-  recommendations.ts      ← Actionable suggestions
-  seo.ts                  ← Shared metadata + JSON-LD helpers
-  taxCalculations.ts      ← Federal, state, payroll tax
-  spendingTrends.ts       ← Trend analysis & forecasting
-  storage.ts              ← localStorage persistence
+  budgetCalculations.ts    ← Core budget math
+  budgetHealthScore.ts     ← 0–100 score + thresholds
+  annualProjection.ts      ← 1/3/5/10-year savings projection (E4-T6)
+  analytics.ts             ← Local-only aggregate product event counters
+  formatters.ts            ← Number/currency formatting
+  longTermGoals.ts         ← Goal projections + literacy insights
+  proForma.ts              ← Rolling forecast engine + variance reconciliation (E14-T2/T3)
+  proFormaStatements.ts    ← Cash flow statement, net worth bridge, scenario impact (E14-T5/T6)
+  rebalanceBudget.ts       ← 6 rebalancing strategies
+  recommendations.ts       ← Actionable suggestions
+  seo.ts                   ← Shared metadata + JSON-LD helpers
+  taxCalculations.ts       ← Federal, state, payroll tax
+  spendingTrends.ts        ← Trend analysis & forecasting
+  storage.ts               ← localStorage persistence
 types/
   budget.ts               ← All TypeScript interfaces
 components/

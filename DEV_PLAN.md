@@ -884,20 +884,21 @@ States to add (in priority order based on population and no-income-tax interest)
   - Impact summary: total FCF, deficit months, runway months, run rate
   - `explainVariance` direction and driver identification
 
-### E14-T5 · Pro Forma statements — cash flow + net worth bridge 🔲 Planned
+### E14-T5 · Pro Forma statements — cash flow + net worth bridge ✅ Done
 - Build `lib/proFormaStatements.ts`
-- Outputs: projected cash flow statement (inflows, outflows, net), and net worth bridge (starting net worth → contributions → growth → ending net worth) for the forecast horizon
-- Each output row is tagged with the driver category so variances can be traced to source
+- `buildCashFlowStatement`: structured cash flow view — inflows (take-home), fixed outflows (housing, utilities, health, sinking funds), variable outflows (food, transport, pets, lifestyle), investing (emergency/house fund/taxable/cash savings), financing (debt minimums + extra payoff); `netCashFlow` == `remainingMonthlyBuffer`
+- `buildNetWorthBridge`: month-by-month net worth accumulation including all savings vehicles (401k/IRA/HSA + after-tax); applies blended growth rate to existing balance
 
-### E14-T6 · Scenario impact comparator 🔲 Planned
-- For each saved scenario or recommended action, compute delta impact at 3/6/12 months:
-  - Δ runway (months until deficit)
-  - Δ cumulative savings
-  - Δ debt payoff date
-  - Δ net worth at horizon
-- Surface as a comparison table alongside existing ScenarioComparison component
+### E14-T6 · Scenario impact comparator ✅ Done
+- `estimateDebtPayoffMonths`: weighted-rate amortization estimator with proper null-safety (no debts, zero payment, payment insufficient for interest)
+- `compareScenarioImpact(baseInputs, altInputs, options)`: delta metrics at 3/6/12-month checkpoints — Δ cumulative free cash flow, Δ cumulative savings, Δ debt payoff months (negative = alt faster), Δ projected net worth
 
-### E14-T7 · Tests (E14-T5 & T6) 🔲 Planned
+### E14-T7 · Tests (E14-T5 & T6) ✅ Done
+- 35 tests in `lib/__tests__/proFormaStatements.test.ts` covering:
+  - Cash flow statement row categories, reconciliation, percentage-mode, debt rows, percentOfIncome
+  - Net worth bridge: month sequence, 0%-growth invariant, positive-growth compound, cumulative tracking, chaining
+  - `estimateDebtPayoffMonths`: no-debt, zero-balance, insufficient-payment, 0%-interest, extra-payoff shortening
+  - `compareScenarioImpact`: three horizons, label defaults, identical=zero delta, salary/savings/debt/payoff directional correctness, horizon scaling
 
 ### E14-T8 · ProFormaDashboard component 🔲 Planned
 - Rolling 12-month forecast chart (line: projected FCF, bar: variance impact)
@@ -945,19 +946,15 @@ States to add (in priority order based on population and no-income-tax interest)
 - Epic 13-T1 through T3 complete (connector framework + QuickBooks read-only and reconciliation foundations)
 
 ### v2.5 — "Living Pro Forma"
-- Epic 14-T1 through T4 complete ✅ (types, rolling forecast engine, variance engine, 33 tests)
-- Epic 14-T5 through T6 (cash flow statements, net worth bridge, scenario impact comparator)
+- Epic 14-T1 through T7 complete ✅ (types, rolling forecast, variance engine, cash flow statement, net worth bridge, scenario impact comparator, 68 total tests)
 - Epic 14-T8 through T10 (ProFormaDashboard component, sensitivity panel, recommendation impact badges)
 
 ### Recommended execution order (next major phase)
-1. **E14-T5** pro forma cash flow + net worth bridge statements
-2. **E14-T6** scenario impact comparator (Δ runway, Δ savings, Δ debt payoff, Δ net worth)
-3. **E14-T7** tests for T5/T6
-4. **E14-T8** `ProFormaDashboard` component (forecast chart + variance table + event editor)
-5. **E14-T9** sensitivity panel (income/expense sliders with live impact preview)
-6. **E14-T10** recommendations wired to 12-month pro forma impact
-7. E8-T1 backend provider evaluation + architecture decision
-8. E13-T4 through E13-T5 broader accounting connector expansion + accountant outputs
+1. **E14-T8** `ProFormaDashboard` component (forecast chart + variance table + event editor)
+2. **E14-T9** sensitivity panel (income/expense sliders with live impact preview)
+3. **E14-T10** recommendations wired to 12-month pro forma impact
+4. E8-T1 backend provider evaluation + architecture decision
+5. E13-T4 through E13-T5 broader accounting connector expansion + accountant outputs
 
 ---
 
@@ -992,4 +989,4 @@ A task is **Done** when:
 
 ---
 
-*Last updated: 2026-11-30 — Added Epic 14 (Pro Forma Financial Engine): E14-T1 through T4 complete. New types in `types/budget.ts` (ProFormaOneTimeEvent, ProFormaActualsEntry, ProFormaForecastOptions, ProFormaMonthlyProjection, ProFormaImpactSummary). New `lib/proForma.ts` with `buildProFormaForecast`, `reconcileActuals`, `explainVariance`, and `summarizeProFormaImpact`. 33 new tests in `lib/__tests__/proForma.test.ts` (all passing). Vision updated to v2.5 "Living Pro Forma" milestone.*
+*Last updated: 2026-12-01 — E14 Phase 2 (T5–T7): Added `lib/proFormaStatements.ts` with `buildCashFlowStatement`, `buildNetWorthBridge`, `estimateDebtPayoffMonths`, and `compareScenarioImpact`; new types in `types/budget.ts` (CashFlowCategory/Statement/Row, NetWorthBridgeOptions/Point, ScenarioImpactOptions/Horizon/Comparison); 35 new tests in `lib/__tests__/proFormaStatements.test.ts`. 467 total tests passing.*

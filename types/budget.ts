@@ -749,3 +749,98 @@ export interface ProFormaImpactSummary {
    */
   projectedRunwayMonths: number | null;
 }
+
+// ─── Pro Forma Statements (E14-T5) ───────────────────────────────────────────
+
+export type CashFlowCategory =
+  | 'inflow'
+  | 'outflow_fixed'
+  | 'outflow_variable'
+  | 'investing'
+  | 'financing';
+
+export interface CashFlowStatementRow {
+  label: string;
+  category: CashFlowCategory;
+  monthlyAmount: number;
+  /** Amount as a percentage of total inflows, one decimal place. */
+  percentOfIncome: number;
+}
+
+export interface CashFlowStatement {
+  /** YYYY-MM */
+  month: string;
+  rows: CashFlowStatementRow[];
+  totalInflows: number;
+  totalOutflowsFixed: number;
+  totalOutflowsVariable: number;
+  totalInvesting: number;
+  totalFinancing: number;
+  /**
+   * Net free cash flow: totalInflows − all outflow categories.
+   * Equals BudgetBreakdown.remainingMonthlyBuffer.
+   */
+  netCashFlow: number;
+}
+
+export interface NetWorthBridgeOptions {
+  /** Number of months to project. Default: 12. */
+  months?: number;
+  /** Starting month in YYYY-MM format. Defaults to current calendar month. */
+  anchorMonth?: string;
+  /** Starting net worth in dollars. Default: 0. */
+  initialNetWorth?: number;
+  /** Annual blended portfolio growth rate. Default: 0.07 (7%). */
+  annualGrowthRate?: number;
+}
+
+export interface NetWorthBridgePoint {
+  /** YYYY-MM */
+  month: string;
+  startingNetWorth: number;
+  /** New dollars contributed this month (all savings vehicles). */
+  monthlyContributions: number;
+  /** Investment growth on existing balance this month. */
+  investmentGrowth: number;
+  endingNetWorth: number;
+  /** Running total of all new contributions since anchor month. */
+  cumulativeContributions: number;
+}
+
+// ─── Scenario Impact Comparator (E14-T6) ─────────────────────────────────────
+
+export interface ScenarioImpactOptions {
+  baseLabel?: string;
+  altLabel?: string;
+  anchorMonth?: string;
+  initialNetWorth?: number;
+  annualGrowthRate?: number;
+}
+
+export interface ScenarioImpactHorizon {
+  /** Checkpoint: 3, 6, or 12. */
+  months: number;
+  baseCumulativeFreeCashFlow: number;
+  altCumulativeFreeCashFlow: number;
+  /** alt − base; positive means alt scenario generates more FCF. */
+  deltaFreeCashFlow: number;
+  baseCumulativeSavings: number;
+  altCumulativeSavings: number;
+  /** alt − base cumulative savings. */
+  deltaSavings: number;
+  baseDebtPayoffMonths: number | null;
+  altDebtPayoffMonths: number | null;
+  /** alt − base; negative means alt pays off debt faster. */
+  deltaDebtPayoffMonths: number | null;
+  baseProjectedNetWorth: number;
+  altProjectedNetWorth: number;
+  /** alt − base net worth at this horizon. */
+  deltaNetWorth: number;
+}
+
+export interface ScenarioImpactComparison {
+  baseLabel: string;
+  altLabel: string;
+  /** Snapshots at 3, 6, and 12 months. */
+  horizons: ScenarioImpactHorizon[];
+}
