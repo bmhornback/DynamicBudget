@@ -48,6 +48,7 @@ import SinkingFundsCard from './SinkingFundsCard';
 import DecisionSupportCard from './DecisionSupportCard';
 import ProFormaDashboard from './ProFormaDashboard';
 import BudgetFrameworkCard from './BudgetFrameworkCard';
+import NetWorthBridgeChart from './NetWorthBridgeChart';
 
 // ─── Impact enrichment (E14-T10) ─────────────────────────────────────────────
 // For select high-signal recommendations, compute the annual dollar impact of
@@ -218,6 +219,11 @@ export default function BudgetDashboard({
       {/* Pro Forma forecast — full width */}
       <DeferredRender minHeight={420} placeholderLabel="Preparing pro forma forecast…">
         <ProFormaDashboard inputs={inputs} breakdown={breakdown} />
+      </DeferredRender>
+
+      {/* Net Worth Bridge — full width */}
+      <DeferredRender minHeight={380} placeholderLabel="Preparing net worth bridge…">
+        <NetWorthBridgeChart inputs={inputs} breakdown={breakdown} />
       </DeferredRender>
 
       {/* Detailed sections */}
