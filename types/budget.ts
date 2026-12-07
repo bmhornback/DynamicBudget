@@ -851,3 +851,18 @@ export interface ScenarioImpactComparison {
   /** Snapshots at 3, 6, and 12 months. */
   horizons: ScenarioImpactHorizon[];
 }
+
+// ─── Pro Forma Persistence (E14 enhancements) ─────────────────────────────────
+
+/**
+ * Persisted pro forma state — stored separately from BudgetInputs so that
+ * real-world actuals and forecast settings survive page refresh without
+ * polluting the budget snapshot used for scenario comparison.
+ */
+export interface ProFormaState {
+  actuals: ProFormaActualsEntry[];
+  oneTimeEvents: ProFormaOneTimeEvent[];
+  incomeGrowthRate: number;
+  expenseGrowthRate: number;
+  version: number;
+}

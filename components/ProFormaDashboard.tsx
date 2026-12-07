@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import {
   ComposedChart,
   Line,
@@ -18,6 +18,7 @@ import type {
   BudgetBreakdown,
   BudgetInputs,
   ProFormaActualsEntry,
+  ProFormaMonthlyProjection,
   ProFormaOneTimeEvent,
 } from '@/types/budget';
 import { formatCurrency } from '@/lib/formatters';
@@ -28,6 +29,7 @@ import {
   getAnchorMonth,
   addForecastMonths,
 } from '@/lib/proForma';
+import { saveProFormaState, loadProFormaState } from '@/lib/storage';
 import BudgetCard from './BudgetCard';
 
 function formatMonthLabel(month: string): string {
@@ -67,12 +69,21 @@ type EventFormState = {
 export default function ProFormaDashboard({ inputs, breakdown }: ProFormaDashboardProps) {
   const anchor = useMemo(() => getAnchorMonth(), []);
 
-  // ── Sensitivity controls ───────────────────────────────────────────────
-  const [incomeGrowth, setIncomeGrowth] = useState(0);
-  const [expenseGrowth, setExpenseGrowth] = useState(0);
+  // ── Load persisted state once on mount ────────────────────────────────
+  const [incomeGrowth, setIncomeGrowth] = useState<number>(() => {
+    if (typeof window === 'undefined') return 0;
+    return loadProFormaState()?.incomeGrowthRate ?? 0;
+  });
+  const [expenseGrowth, setExpenseGrowth] = useState<number>(() => {
+    if (typeof window === 'undefined') return 0;
+    return loadProFormaState()?.expenseGrowthRate ?? 0;
+  });
 
   // ── One-time events ────────────────────────────────────────────────────
-  const [oneTimeEvents, setOneTimeEvents] = useState<ProFormaOneTimeEvent[]>([]);
+  const [oneTimeEvents, setOneTimeEvents] = useState<ProFormaOneTimeEvent[]>(() => {
+    if (typeof window === 'undefined') return [];
+    return loadProFormaState()?.oneTimeEvents ?? [];
+  });
   const [eventForm, setEventForm] = useState<EventFormState>({
     monthOffset: 0,
     amount: '',
@@ -82,12 +93,35 @@ export default function ProFormaDashboard({ inputs, breakdown }: ProFormaDashboa
   const [showEvents, setShowEvents] = useState(false);
 
   // ── Actuals entry ──────────────────────────────────────────────────────
-  const [actuals, setActuals] = useState<ProFormaActualsEntry[]>([]);
+  const [actuals, setActuals] = useState<ProFormaActualsEntry[]>(() => {
+    if (typeof window === 'undefined') return [];
+    return loadProFormaState()?.actuals ?? [];
+  });
   const [showActuals, setShowActuals] = useState(false);
 
-  // Show first 3 forecast months for actuals entry
-  const actualsMonths = useMemo(
-    () => [0, 1, 2].map((offset) => addForecastMonths(anchor, offset)),
+  // ── Persist state to localStorage (debounced 500ms) ───────────────────
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = setTimeout(() => {
+      saveProFormaState({
+        actuals,
+        oneTimeEvents,
+        incomeGrowthRate: incomeGrowth,
+        expenseGrowthRate: expenseGrowth,
+        version: 1,
+      });
+    }, 500);
+    return () => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    };
+  }, [actuals, oneTimeEvents, incomeGrowth, expenseGrowth]);
+
+  // ── Actuals table: past 3 months + current month ───────────────────────
+  // Shows historical months so users reconcile what actually happened.
+  // Month 0 (anchor) = this month; months -3 to -1 = last 3 calendar months.
+  const actualsTableMonths = useMemo(
+    () => [-3, -2, -1, 0].map((offset) => addForecastMonths(anchor, offset)),
     [anchor]
   );
 
@@ -129,7 +163,14 @@ export default function ProFormaDashboard({ inputs, breakdown }: ProFormaDashboa
   );
 
   const summary = useMemo(() => summarizeProFormaImpact(forecast), [forecast]);
-  const hasActuals = forecast.some((m) => m.actualFreeCashFlow !== null);
+
+  // hasActuals: check both the forecast window AND any past-month actuals
+  const hasActuals =
+    forecast.some((m) => m.actualFreeCashFlow !== null) ||
+    actuals.some((a) => {
+      const entry = actuals.find((e) => e.month === a.month);
+      return entry?.actualIncome !== undefined && entry?.actualExpenses !== undefined;
+    });
 
   const chartData = useMemo(
     () =>
@@ -140,6 +181,41 @@ export default function ProFormaDashboard({ inputs, breakdown }: ProFormaDashboa
         varianceImpact: m.varianceImpact !== 0 ? m.varianceImpact : null,
       })),
     [forecast]
+  );
+
+  // For the actuals table, past months (not in forecast) use today's baseline.
+  const getActualsTableRow = useCallback(
+    (month: string): ProFormaMonthlyProjection => {
+      const forecastRow = forecast.find((f) => f.month === month);
+      if (forecastRow) return forecastRow;
+
+      // Past month — construct a virtual row using the current baseline.
+      const baselineIncome = breakdown.netMonthlyIncome;
+      const baselineExpenses = breakdown.totalAllocated;
+      const baselineFCF = breakdown.remainingMonthlyBuffer;
+      const entry = actuals.find((a) => a.month === month);
+      const actualIncome = entry?.actualIncome ?? null;
+      const actualExpenses = entry?.actualExpenses ?? null;
+      const actualFreeCashFlow =
+        actualIncome !== null && actualExpenses !== null
+          ? actualIncome - actualExpenses
+          : null;
+      const varianceImpact =
+        actualFreeCashFlow !== null ? actualFreeCashFlow - baselineFCF : 0;
+      return {
+        month,
+        projectedIncome: baselineIncome,
+        projectedExpenses: baselineExpenses,
+        projectedFreeCashFlow: baselineFCF,
+        actualIncome,
+        actualExpenses,
+        actualFreeCashFlow,
+        varianceImpact,
+        cumulativeProjectedFreeCashFlow: 0,
+        cumulativeVarianceImpact: 0,
+      };
+    },
+    [forecast, breakdown, actuals]
   );
 
   // ── Event management ───────────────────────────────────────────────────
@@ -477,7 +553,10 @@ export default function ProFormaDashboard({ inputs, breakdown }: ProFormaDashboa
           Log actuals — reconcile vs plan
           {hasActuals && (
             <span className="rounded-full bg-green-100 dark:bg-green-900/60 text-green-700 dark:text-green-300 text-xs px-2 py-0.5">
-              {forecast.filter((m) => m.actualFreeCashFlow !== null).length} logged
+              {actualsTableMonths.filter((m) => {
+                const r = getActualsTableRow(m);
+                return r.actualFreeCashFlow !== null;
+              }).length} logged
             </span>
           )}
         </button>
@@ -505,31 +584,25 @@ export default function ProFormaDashboard({ inputs, breakdown }: ProFormaDashboa
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
-                  {actualsMonths.map((month) => {
+                  {actualsTableMonths.map((month) => {
+                    const row = getActualsTableRow(month);
                     const actual = actuals.find((a) => a.month === month);
-                    const forecastRow = forecast.find((f) => f.month === month);
-                    const actualFCF =
-                      actual?.actualIncome !== undefined && actual?.actualExpenses !== undefined
-                        ? actual.actualIncome - actual.actualExpenses
-                        : null;
-                    const variance =
-                      actualFCF !== null && forecastRow
-                        ? actualFCF - forecastRow.projectedFreeCashFlow
-                        : null;
+                    const isPastMonth = month < anchor;
 
                     return (
                       <tr key={month}>
                         <td className="py-2 text-xs text-gray-700 dark:text-gray-300 whitespace-nowrap pr-2">
                           {formatMonthLabel(month)}
+                          {isPastMonth && (
+                            <span className="ml-1 text-gray-400 dark:text-gray-500 text-xs">(past)</span>
+                          )}
                         </td>
                         <td className="py-2 text-right">
                           <input
                             type="number"
                             inputMode="decimal"
                             min={0}
-                            placeholder={String(
-                              Math.round(forecastRow?.projectedIncome ?? 0)
-                            )}
+                            placeholder={String(Math.round(row.projectedIncome))}
                             value={actual?.actualIncome ?? ''}
                             onChange={(e) =>
                               handleActualChange(month, 'actualIncome', e.target.value)
@@ -543,9 +616,7 @@ export default function ProFormaDashboard({ inputs, breakdown }: ProFormaDashboa
                             type="number"
                             inputMode="decimal"
                             min={0}
-                            placeholder={String(
-                              Math.round(forecastRow?.projectedExpenses ?? 0)
-                            )}
+                            placeholder={String(Math.round(row.projectedExpenses))}
                             value={actual?.actualExpenses ?? ''}
                             onChange={(e) =>
                               handleActualChange(month, 'actualExpenses', e.target.value)
@@ -555,15 +626,18 @@ export default function ProFormaDashboard({ inputs, breakdown }: ProFormaDashboa
                           />
                         </td>
                         <td
-                          className={`py-2 text-right text-xs tabular-nums font-medium ${actualFCF === null ? 'text-gray-400 dark:text-gray-500' : fcfColor(actualFCF)}`}
+                          className={`py-2 text-right text-xs tabular-nums font-medium ${row.actualFreeCashFlow === null ? 'text-gray-400 dark:text-gray-500' : fcfColor(row.actualFreeCashFlow)}`}
                         >
-                          {actualFCF !== null ? formatCurrency(actualFCF) : '—'}
+                          {row.actualFreeCashFlow !== null
+                            ? formatCurrency(row.actualFreeCashFlow)
+                            : '—'}
                         </td>
                         <td
-                          className={`py-2 text-right text-xs tabular-nums ${variance === null ? 'text-gray-400 dark:text-gray-500' : fcfColor(variance)}`}
+                          className={`py-2 text-right text-xs tabular-nums ${row.varianceImpact === 0 && row.actualFreeCashFlow === null ? 'text-gray-400 dark:text-gray-500' : fcfColor(row.varianceImpact)}`}
                         >
-                          {variance !== null
-                            ? (variance >= 0 ? '+' : '') + formatCurrency(variance)
+                          {row.actualFreeCashFlow !== null
+                            ? (row.varianceImpact >= 0 ? '+' : '') +
+                              formatCurrency(row.varianceImpact)
                             : '—'}
                         </td>
                       </tr>
@@ -575,7 +649,8 @@ export default function ProFormaDashboard({ inputs, breakdown }: ProFormaDashboa
 
             {hasActuals && (
               <div className="mt-3 space-y-1.5 border-t border-gray-100 dark:border-gray-700 pt-3">
-                {forecast
+                {actualsTableMonths
+                  .map((month) => getActualsTableRow(month))
                   .filter((m) => m.actualFreeCashFlow !== null)
                   .map((m) => (
                     <p key={m.month} className="text-xs text-gray-600 dark:text-gray-400">
