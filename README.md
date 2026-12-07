@@ -49,6 +49,20 @@ Take your overall salary, subtract taxes, ensure savings, and dynamically alloca
 - 📈 **Local-only product analytics** — Track preset usage, rebalance runs, learn CTA clicks, and feedback submissions in browser storage only
 - 🔐 **Own Your Data** — All data is stored locally in your browser—no accounts, no servers
 
+### Pro Forma Financial Engine *(E14 — complete)*
+- 📋 **Rolling 12-month forecast** — driver-based projection using current income and expense levels, with configurable annual growth rates (raises, inflation)
+- 🎯 **One-time event modeling** — layer bonuses, large purchases, job changes onto specific forecast months
+- 🔄 **Actuals reconciliation** — enter real income/expenses; instant dollar variance vs plan
+- 💬 **Variance explanation** — plain-language narrative identifying the dominant driver per month
+- 📊 **Impact summary** — total projected FCF, total variance, projected deficit months, run rate
+- 📊 **Cash flow statement** — structured monthly view: inflows, fixed/variable outflows, investing, financing
+- 🌉 **Net worth bridge** — month-by-month wealth accumulation (all savings vehicles; blended growth rate)
+- ⚖️ **Scenario impact comparator** — Δ FCF, Δ savings, Δ debt payoff, Δ net worth at 3/6/12 months
+- 📈 **12-month forecast chart** — projected FCF line, actual FCF overlay, variance bars; live updates
+- 🎛️ **Sensitivity sliders** — income growth (0–20%/yr) and expense growth (0–10%/yr) compound in real time
+- 🗓️ **One-time event editor** — add/remove events at any forecast month directly on the dashboard
+- 💡 **Recommendation impact badges** — high-signal recommendations show annual $ savings if addressed
+
 - 🏦 **Paycheck calculator** — Select your pay frequency (weekly, bi-weekly, semi-monthly, or monthly) and see every budget line translated into per-paycheck amounts; includes a deduction waterfall (gross → pre-tax → taxes → take-home) and a per-paycheck allocation view with spend-ratio bars
 - 📊 **Irregular income scenarios** — Set a monthly income variability % (ideal for freelancers and commission earners) to instantly see your budget at the P25 (bad month), P50 (typical), and P75 (good month) income levels; at-risk variable expenses are surfaced automatically when a bad month would push you into deficit
 - 👥 **Partner / dual-income mode** — Switch to Married Filing Jointly and enable a second earner's salary and 401(k); federal and state taxes are calculated on the combined household income using MFJ brackets (Social Security wage-base cap applied individually), and the dashboard's Income Summary switches to a household view showing each partner's gross income and the combined take-home
@@ -62,6 +76,7 @@ Take your overall salary, subtract taxes, ensure savings, and dynamically alloca
 - ✅ MCP server package metadata prepared for public distribution
 - ✅ Accounting connector framework added for provider-agnostic sync registry, category mapping, and sync status/error surfacing
 - ✅ Documentation refresh completed for MCP/Pages setup and remaining integration tasks
+- ✅ **Pro Forma Financial Engine (E14 — all 10 tasks complete):** 12-month forecast engine, actuals reconciliation, cash flow statements, net worth bridge, scenario impact comparator, ProFormaDashboard with sensitivity sliders + event editor + variance table, recommendation impact badges
 - 🌐 Support for 2027 tax year (once IRS publishes brackets)
 
 ## Getting Started
@@ -136,18 +151,20 @@ The generated app is static and can be hosted on GitHub Pages, Netlify, or any s
 ### File Structure
 ```
 lib/
-  budgetCalculations.ts   ← Core budget math
-  budgetHealthScore.ts    ← 0–100 score + thresholds
-  annualProjection.ts     ← 1/3/5/10-year savings projection (E4-T6)
-  analytics.ts            ← Local-only aggregate product event counters
-  formatters.ts           ← Number/currency formatting
-  longTermGoals.ts        ← Goal projections + literacy insights
-  rebalanceBudget.ts      ← 6 rebalancing strategies
-  recommendations.ts      ← Actionable suggestions
-  seo.ts                  ← Shared metadata + JSON-LD helpers
-  taxCalculations.ts      ← Federal, state, payroll tax
-  spendingTrends.ts       ← Trend analysis & forecasting
-  storage.ts              ← localStorage persistence
+  budgetCalculations.ts    ← Core budget math
+  budgetHealthScore.ts     ← 0–100 score + thresholds
+  annualProjection.ts      ← 1/3/5/10-year savings projection (E4-T6)
+  analytics.ts             ← Local-only aggregate product event counters
+  formatters.ts            ← Number/currency formatting
+  longTermGoals.ts         ← Goal projections + literacy insights
+  proForma.ts              ← Rolling forecast engine + variance reconciliation (E14-T2/T3)
+  proFormaStatements.ts    ← Cash flow statement, net worth bridge, scenario impact (E14-T5/T6)
+  rebalanceBudget.ts       ← 6 rebalancing strategies
+  recommendations.ts       ← Actionable suggestions
+  seo.ts                   ← Shared metadata + JSON-LD helpers
+  taxCalculations.ts       ← Federal, state, payroll tax
+  spendingTrends.ts        ← Trend analysis & forecasting
+  storage.ts               ← localStorage persistence
 types/
   budget.ts               ← All TypeScript interfaces
 components/
@@ -243,18 +260,14 @@ npm run lint             # ESLint check
 
 ## Roadmap
 
-**Current focus:** prioritize platform-readiness work in this order:
-1. Backend provider evaluation and adapter architecture decision
-2. Deterministic AI decision engine (JEV scoring + explainability traces)
-3. Receipt OCR ingestion MVP with confirmation/quality controls
-4. QuickBooks read-only integration MVP
-5. Connector framework expansion for broader accounting ecosystem integrations
+**Current focus:** Epic 14 (Pro Forma Financial Engine) is complete — all 10 tasks shipped. Next priorities are backend provider evaluation and broader accounting integrations.
 
-See [DEV_PLAN.md](./DEV_PLAN.md) for a detailed development roadmap organized by epic:
+See [DEV_PLAN.md](./DEV_PLAN.md) for the full development roadmap organized by epic:
 
 - **v1.0 closeout** (current): Stability, accessibility, typing cleanup, and roadmap rebaseline
 - **v1.5 — Grow It**: Multi-scenario comparison, debt payoff ✅, homeowner mode, export/share
 - **v2.0 — Platform**: Optional provider-agnostic cloud sync, deterministic AI decision support, receipt ingestion, and accounting integrations
+- **v2.5 — Living Pro Forma**: Rolling forecast engine ✅, cash flow statements ✅, scenario impact comparator ✅, sensitivity sliders ✅, ProFormaDashboard ✅, recommendation impact badges ✅ — Epic 14 complete
 - **E1-T7b (GitHub Pages deployment)** ✅: `.github/workflows/deploy-pages.yml` publishes the static export to Pages
 - **E10-T1 (Calc Engine Library)** ✅: All 12 core calculation modules verified React/browser-free; public API documented with JSDoc; test coverage raised to 95%+ on public API
 - **E10-T2 (MCP Tool Schemas)** ✅: JSON Schema definitions for 5 MCP tools in `mcp/schemas/`; full reference in `mcp/MCP_TOOLS.md`

@@ -35,6 +35,7 @@ export type RebalanceStrategy =
   | 'reduce_house_fund_first'
   | 'reduce_flexible_proportionally'
   | 'reduce_non_required_proportionally'
+  | 'five_bucket_rule'
   | 'recommendations_only';
 
 export type SurplusAllocation =
@@ -504,6 +505,8 @@ export interface Recommendation {
   detail?: string;
   score?: number;
   trace?: DecisionTrace;
+  /** Annual dollar impact if this recommendation is acted on (positive = money freed up). */
+  impact12Mo?: number;
 }
 
 export interface DecisionTrace {
@@ -669,4 +672,197 @@ export interface CustomPreset {
   description: string;
   inputs: Partial<BudgetInputs>;
   createdAt: string; // ISO timestamp
+}
+
+// ─── Pro Forma Financial Engine (E14) ────────────────────────────────────────
+
+/** A one-time income or expense event layered onto a specific forecast month. */
+export interface ProFormaOneTimeEvent {
+  /** 0 = anchor month, 1 = one month later, etc. */
+  monthOffset: number;
+  amount: number;
+  type: 'income' | 'expense';
+  label: string;
+}
+
+/** Actuals entry for a specific month — reconciles forecast against reality. */
+export interface ProFormaActualsEntry {
+  /** YYYY-MM */
+  month: string;
+  actualIncome?: number;
+  actualExpenses?: number;
+}
+
+/** Options for building a rolling pro forma forecast. */
+export interface ProFormaForecastOptions {
+  /** Number of months to project. Default: 12. */
+  forecastMonths?: number;
+  /** Starting month in YYYY-MM format. Defaults to current calendar month. */
+  anchorMonth?: string;
+  /** Annual income growth rate, e.g. 0.05 for 5%. Default: 0. */
+  annualIncomeGrowthRate?: number;
+  /** Annual expense growth rate, e.g. 0.03 for 3% inflation. Default: 0. */
+  annualExpenseGrowthRate?: number;
+  /** One-time events (bonuses, large purchases, etc.) layered onto the forecast. */
+  oneTimeEvents?: ProFormaOneTimeEvent[];
+  /** Monthly actuals used to reconcile and compute variance. */
+  actuals?: ProFormaActualsEntry[];
+}
+
+/** One row in the rolling pro forma forecast — one calendar month. */
+export interface ProFormaMonthlyProjection {
+  /** YYYY-MM */
+  month: string;
+  projectedIncome: number;
+  projectedExpenses: number;
+  /** projectedIncome − projectedExpenses */
+  projectedFreeCashFlow: number;
+  /** null when no actuals have been entered for this month */
+  actualIncome: number | null;
+  actualExpenses: number | null;
+  /** actualIncome − actualExpenses; null when actuals are incomplete */
+  actualFreeCashFlow: number | null;
+  /**
+   * Real-dollar impact of divergence: actualFreeCashFlow − projectedFreeCashFlow.
+   * Zero when actuals are unavailable (future months).
+   */
+  varianceImpact: number;
+  cumulativeProjectedFreeCashFlow: number;
+  /** Running total of all variance impacts to date. */
+  cumulativeVarianceImpact: number;
+}
+
+/** High-level financial impact summary across the full forecast horizon. */
+export interface ProFormaImpactSummary {
+  months: number;
+  totalProjectedFreeCashFlow: number;
+  /** Net dollar gain/loss versus plan from all actuals so far. */
+  totalVarianceImpact: number;
+  /** Projected free cash flow in the last month (run rate). */
+  endingProjectedRunRate: number;
+  /** Actual FCF in the last month if actuals exist; null otherwise. */
+  endingActualRunRate: number | null;
+  /** Count of projected months where FCF < 0. */
+  deficitMonthsProjected: number;
+  /** Count of actual months where FCF < 0. */
+  deficitMonthsActual: number;
+  /**
+   * Month index (0-based) at which cumulative projected FCF first turns negative.
+   * null when it stays positive throughout the forecast.
+   */
+  projectedRunwayMonths: number | null;
+}
+
+// ─── Pro Forma Statements (E14-T5) ───────────────────────────────────────────
+
+export type CashFlowCategory =
+  | 'inflow'
+  | 'outflow_fixed'
+  | 'outflow_variable'
+  | 'investing'
+  | 'financing';
+
+export interface CashFlowStatementRow {
+  label: string;
+  category: CashFlowCategory;
+  monthlyAmount: number;
+  /** Amount as a percentage of total inflows, one decimal place. */
+  percentOfIncome: number;
+}
+
+export interface CashFlowStatement {
+  /** YYYY-MM */
+  month: string;
+  rows: CashFlowStatementRow[];
+  totalInflows: number;
+  totalOutflowsFixed: number;
+  totalOutflowsVariable: number;
+  totalInvesting: number;
+  totalFinancing: number;
+  /**
+   * Net free cash flow: totalInflows − all outflow categories.
+   * Equals BudgetBreakdown.remainingMonthlyBuffer.
+   */
+  netCashFlow: number;
+}
+
+export interface NetWorthBridgeOptions {
+  /** Number of months to project. Default: 12. */
+  months?: number;
+  /** Starting month in YYYY-MM format. Defaults to current calendar month. */
+  anchorMonth?: string;
+  /** Starting net worth in dollars. Default: 0. */
+  initialNetWorth?: number;
+  /** Annual blended portfolio growth rate. Default: 0.07 (7%). */
+  annualGrowthRate?: number;
+}
+
+export interface NetWorthBridgePoint {
+  /** YYYY-MM */
+  month: string;
+  startingNetWorth: number;
+  /** New dollars contributed this month (all savings vehicles). */
+  monthlyContributions: number;
+  /** Investment growth on existing balance this month. */
+  investmentGrowth: number;
+  endingNetWorth: number;
+  /** Running total of all new contributions since anchor month. */
+  cumulativeContributions: number;
+}
+
+// ─── Scenario Impact Comparator (E14-T6) ─────────────────────────────────────
+
+export interface ScenarioImpactOptions {
+  baseLabel?: string;
+  altLabel?: string;
+  anchorMonth?: string;
+  initialNetWorth?: number;
+  annualGrowthRate?: number;
+  /** Pre-computed breakdown for the base scenario — avoids a redundant calculateBudgetBreakdown call. */
+  baseBreakdown?: BudgetBreakdown;
+  /** Pre-computed breakdown for the alt scenario — avoids a redundant calculateBudgetBreakdown call. */
+  altBreakdown?: BudgetBreakdown;
+}
+
+export interface ScenarioImpactHorizon {
+  /** Checkpoint: 3, 6, or 12. */
+  months: number;
+  baseCumulativeFreeCashFlow: number;
+  altCumulativeFreeCashFlow: number;
+  /** alt − base; positive means alt scenario generates more FCF. */
+  deltaFreeCashFlow: number;
+  baseCumulativeSavings: number;
+  altCumulativeSavings: number;
+  /** alt − base cumulative savings. */
+  deltaSavings: number;
+  baseDebtPayoffMonths: number | null;
+  altDebtPayoffMonths: number | null;
+  /** alt − base; negative means alt pays off debt faster. */
+  deltaDebtPayoffMonths: number | null;
+  baseProjectedNetWorth: number;
+  altProjectedNetWorth: number;
+  /** alt − base net worth at this horizon. */
+  deltaNetWorth: number;
+}
+
+export interface ScenarioImpactComparison {
+  baseLabel: string;
+  altLabel: string;
+  /** Snapshots at 3, 6, and 12 months. */
+  horizons: ScenarioImpactHorizon[];
+}
+
+// ─── Pro Forma Persistence (E14 enhancements) ─────────────────────────────────
+
+/**
+ * Persisted pro forma state — stored separately from BudgetInputs so that
+ * real-world actuals and forecast settings survive page refresh without
+ * polluting the budget snapshot used for scenario comparison.
+ */
+export interface ProFormaState {
+  actuals: ProFormaActualsEntry[];
+  oneTimeEvents: ProFormaOneTimeEvent[];
+  incomeGrowthRate: number;
+  expenseGrowthRate: number;
+  version: number;
 }

@@ -1,4 +1,4 @@
-import type { BudgetInputs, NamedBudget, CustomPreset, PayFrequency } from '@/types/budget';
+import type { BudgetInputs, NamedBudget, CustomPreset, PayFrequency, ProFormaState } from '@/types/budget';
 import { initializeSpendingHistory } from './spendingTrends';
 import { initializeIncomeHistory } from './incomeTrends';
 import { DEFAULT_INPUTS } from './defaultScenarios';
@@ -11,8 +11,10 @@ import { ANNUAL_EXPENSE_MONTH_LABELS, calculateAnnualExpensePlan } from './annua
 const STORAGE_KEY = 'dynamicbudget_budget_inputs';
 const NAMED_BUDGETS_KEY = 'dynamicbudget_named_budgets';
 const CUSTOM_PRESETS_KEY = 'dynamicbudget_custom_presets';
+const PRO_FORMA_STATE_KEY = 'dynamicbudget_proforma_state';
 export const SHARE_PARAM_KEY = 'b';
 const STORAGE_VERSION = 1;
+const PRO_FORMA_STATE_VERSION = 1;
 export const SHARE_PAYLOAD_VERSION = 2;
 
 export interface StorageScope {
@@ -733,5 +735,59 @@ export function deleteCustomPreset(id: string, scope: StorageScope = {}): void {
     localStorage.setItem(storageKey, JSON.stringify(existing));
   } catch (error) {
     console.warn('Failed to delete custom preset:', error);
+  }
+}
+
+// ─── Pro Forma State Persistence ──────────────────────────────────────────────
+
+/**
+ * Persist the pro forma dashboard state (actuals, one-time events, growth
+ * rates) to localStorage. Stored independently from BudgetInputs so that
+ * real-world actuals survive a budget scenario change without data loss.
+ */
+export function saveProFormaState(state: ProFormaState): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(PRO_FORMA_STATE_KEY, JSON.stringify(state));
+  } catch (error) {
+    console.warn('Failed to save pro forma state:', error);
+  }
+}
+
+/**
+ * Load the pro forma dashboard state from localStorage.
+ * Returns null when nothing is stored or on version mismatch.
+ */
+export function loadProFormaState(): ProFormaState | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const stored = localStorage.getItem(PRO_FORMA_STATE_KEY);
+    if (!stored || stored.trim() === '') return null;
+    const data = JSON.parse(stored) as Partial<ProFormaState>;
+    if (data.version !== PRO_FORMA_STATE_VERSION) return null;
+    return {
+      actuals: Array.isArray(data.actuals) ? data.actuals : [],
+      oneTimeEvents: Array.isArray(data.oneTimeEvents) ? data.oneTimeEvents : [],
+      incomeGrowthRate:
+        typeof data.incomeGrowthRate === 'number' ? data.incomeGrowthRate : 0,
+      expenseGrowthRate:
+        typeof data.expenseGrowthRate === 'number' ? data.expenseGrowthRate : 0,
+      version: PRO_FORMA_STATE_VERSION,
+    };
+  } catch (error) {
+    console.warn('Failed to load pro forma state:', error);
+    return null;
+  }
+}
+
+/**
+ * Clear the persisted pro forma state.
+ */
+export function clearProFormaState(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(PRO_FORMA_STATE_KEY);
+  } catch (error) {
+    console.warn('Failed to clear pro forma state:', error);
   }
 }

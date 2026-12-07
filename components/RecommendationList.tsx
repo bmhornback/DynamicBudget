@@ -2,6 +2,7 @@
 
 import React from 'react';
 import type { Recommendation } from '@/types/budget';
+import { formatCurrency } from '@/lib/formatters';
 import BudgetCard from './BudgetCard';
 import DecisionTracePanel from './DecisionTracePanel';
 
@@ -61,6 +62,11 @@ export default function RecommendationList({ recommendations }: RecommendationLi
                 {rec.detail && (
                   <p className={`text-xs mt-0.5 ${style.detail}`}>{rec.detail}</p>
                 )}
+              {rec.impact12Mo !== undefined && rec.impact12Mo > 0 && (
+                <p className="text-xs mt-1 font-medium text-green-700 dark:text-green-500">
+                  → up to {formatCurrency(rec.impact12Mo)}/yr freed if addressed
+                </p>
+              )}
                 <DecisionTracePanel recommendation={rec} />
               </div>
             </div>

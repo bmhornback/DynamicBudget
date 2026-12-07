@@ -26,9 +26,10 @@
 15. [Epic 11 — Decision Intelligence & Deterministic AI](#epic-11--decision-intelligence--deterministic-ai)
 16. [Epic 12 — Receipt Ingestion & OCR](#epic-12--receipt-ingestion--ocr)
 17. [Epic 13 — Financial Integrations & Accounting Ecosystem](#epic-13--financial-integrations--accounting-ecosystem)
-18. [Release Milestones](#release-milestones)
-19. [Tech Debt Register](#tech-debt-register)
-20. [Definition of Done](#definition-of-done)
+18. [Epic 14 — Pro Forma Financial Engine](#epic-14--pro-forma-financial-engine)
+19. [Release Milestones](#release-milestones)
+20. [Tech Debt Register](#tech-debt-register)
+21. [Definition of Done](#definition-of-done)
 
 ---
 
@@ -118,6 +119,8 @@
 
 **Long-term (v2.0 — "Platform"):** Optional cloud sync through a backend provider abstraction (managed or self-hosted), deterministic AI-assisted decision support, receipt ingestion, and accounting ecosystem integrations. Because the app is fully static, cloud features must use provider SDKs/client APIs — there is no custom backend server in the app runtime.
 
+**Next frontier (v2.5 — "Living Pro Forma"):** Transform the app from a snapshot tool into a driver-based pro forma forecast engine. Users define assumptions once; the app projects monthly outcomes automatically, reconciles actuals as they come in, and surfaces the real financial impact of divergence versus plan. See Epic 14.
+
 ---
 
 ## 3. Architecture Overview
@@ -187,6 +190,7 @@ This matches the self-hosted browser pattern used by [FirstTimeFitness](https://
 | 11 | Decision Intelligence & Deterministic AI | 🟢 Low | v2.0 (deferred) |
 | 12 | Receipt Ingestion & OCR | 🟢 Low | v2.0 (deferred) |
 | 13 | Financial Integrations & Accounting Ecosystem | 🟢 Low | v2.0 (deferred) |
+| 14 | Pro Forma Financial Engine | 🔵 Active | v2.5 — "Living Pro Forma" |
 
 ---
 
@@ -846,6 +850,76 @@ States to add (in priority order based on population and no-income-tax interest)
 
 ---
 
+## Epic 14 — Pro Forma Financial Engine
+
+**Goal:** Transform DynamicBudget from a snapshot tool into a living, driver-based pro forma forecast engine. Users define assumptions once; the app projects monthly outcomes automatically, reconciles actuals as they come in, and surfaces the real financial impact of divergence versus plan.
+
+**Motivation:** "Pro forma" in personal finance means: given my current income and spending drivers, what does my financial picture look like for the next 12–36 months? When reality diverges (commission comes in low, a large one-time expense hits), the app immediately shows the dollar impact to runway, savings rate, and goal timelines.
+
+---
+
+### E14-T1 · Pro Forma types ✅ Done
+- Add `ProFormaOneTimeEvent`, `ProFormaActualsEntry`, `ProFormaForecastOptions`, `ProFormaMonthlyProjection`, `ProFormaImpactSummary` to `types/budget.ts`
+- Types capture: projected income/expense drivers, one-time events, actuals reconciliation fields, cumulative variance, and runway metrics
+
+### E14-T2 · Rolling 12-month forecast engine ✅ Done
+- Implement `buildProFormaForecast(inputs, options)` in `lib/proForma.ts`
+- Baselines: `netMonthlyIncome` as income driver, `totalAllocated` as expense driver
+- Annual growth rates compound monthly (models raises and inflation)
+- One-time events (bonus, large purchase, job change) layer onto specific months
+- Output: one `ProFormaMonthlyProjection` per month with projectedIncome, projectedExpenses, projectedFreeCashFlow, cumulative FCF
+
+### E14-T3 · Actual vs. forecast variance engine ✅ Done
+- Implement `reconcileActuals(forecast)` and `explainVariance(month)` in `lib/proForma.ts`
+- Implement `summarizeProFormaImpact(forecast)` — headline summary: total projected FCF, total variance impact, deficit months, runway month index
+- `explainVariance` produces a plain-language explanation identifying the dominant driver (income vs expense side)
+
+### E14-T4 · Tests (E14-T2 & T3) ✅ Done
+- 33 tests in `lib/__tests__/proForma.test.ts` covering:
+  - Month arithmetic helpers
+  - Growth rate application and growth-at-offset-0 invariant
+  - One-time events (income and expense side)
+  - Actuals reconciliation and variance calculation
+  - Cumulative accumulation
+  - Impact summary: total FCF, deficit months, runway months, run rate
+  - `explainVariance` direction and driver identification
+
+### E14-T5 · Pro Forma statements — cash flow + net worth bridge ✅ Done
+- Build `lib/proFormaStatements.ts`
+- `buildCashFlowStatement`: structured cash flow view — inflows (take-home), fixed outflows (housing, utilities, health, sinking funds), variable outflows (food, transport, pets, lifestyle), investing (emergency/house fund/taxable/cash savings), financing (debt minimums + extra payoff); `netCashFlow` == `remainingMonthlyBuffer`
+- `buildNetWorthBridge`: month-by-month net worth accumulation including all savings vehicles (401k/IRA/HSA + after-tax); applies blended growth rate to existing balance
+
+### E14-T6 · Scenario impact comparator ✅ Done
+- `estimateDebtPayoffMonths`: weighted-rate amortization estimator with proper null-safety (no debts, zero payment, payment insufficient for interest)
+- `compareScenarioImpact(baseInputs, altInputs, options)`: delta metrics at 3/6/12-month checkpoints — Δ cumulative free cash flow, Δ cumulative savings, Δ debt payoff months (negative = alt faster), Δ projected net worth
+
+### E14-T7 · Tests (E14-T5 & T6) ✅ Done
+- 35 tests in `lib/__tests__/proFormaStatements.test.ts` covering:
+  - Cash flow statement row categories, reconciliation, percentage-mode, debt rows, percentOfIncome
+  - Net worth bridge: month sequence, 0%-growth invariant, positive-growth compound, cumulative tracking, chaining
+  - `estimateDebtPayoffMonths`: no-debt, zero-balance, insufficient-payment, 0%-interest, extra-payoff shortening
+  - `compareScenarioImpact`: three horizons, label defaults, identical=zero delta, salary/savings/debt/payoff directional correctness, horizon scaling
+
+### E14-T8 · ProFormaDashboard component ✅ Done
+- `components/ProFormaDashboard.tsx` — full-width card in BudgetDashboard with:
+  - 12-month projected FCF line chart; Actual FCF dotted line + variance bars (green/red) when actuals logged
+  - 4 headline metrics: 12-Mo FCF, monthly run rate, deficit months, variance to plan
+  - Collapsible one-time events editor: add/remove income or expense events by forecast month
+  - Collapsible actuals reconciliation table: enter actual income/expenses for the first 3 forecast months; auto-computes FCF and vs-plan variance with narrative explanations
+
+### E14-T9 · Sensitivity panel ✅ Done
+- Embedded in `ProFormaDashboard` as two sliders at the top of the card:
+  - Income growth rate: 0–20% annual, displayed in real time, colors blue
+  - Expense growth rate: 0–10% annual, displayed in real time, colors red
+- Forecast chart and all 4 headline metrics update instantly as sliders move
+
+### E14-T10 · Recommendations wired to pro forma impact ✅ Done
+- Added `impact12Mo?: number` to `Recommendation` type in `types/budget.ts`
+- `enrichRecommendationsWithImpact` in `BudgetDashboard.tsx` computes annual dollar impact for high-signal recommendations: `lifestyle_high`, `housing_payment_high_takehome`, `car_costs_high`, `over_budget`
+- `RecommendationList` shows "→ up to $X/yr freed if addressed" badge on any recommendation with `impact12Mo > 0`
+
+---
+
 ## Release Milestones
 
 ### v1.0 closeout — "Finish the Base"
@@ -876,14 +950,12 @@ States to add (in priority order based on population and no-income-tax interest)
 - Epic 12 complete (receipt OCR ingestion + confirmation + quality controls)
 - Epic 13-T1 through T3 complete (connector framework + QuickBooks read-only and reconciliation foundations)
 
+### v2.5 — "Living Pro Forma"
+- Epic 14-T1 through T10 complete ✅ (all types, engine, statements, comparator, 68 tests, ProFormaDashboard, sensitivity panel, recommendation impact badges)
+
 ### Recommended execution order (next major phase)
 1. E8-T1 backend provider evaluation + architecture decision
-2. E11-T1 through E11-T2 deterministic decision engine and JEV scoring design
-3. E12-T1 through E12-T3 receipt ingestion MVP
-4. E13-T1 integration connector framework
-5. E13-T2 QuickBooks read-only integration MVP
-6. E13-T3 QuickBooks write-back and reconciliation phase
-7. E13-T4 through E13-T5 broader accounting connector expansion + accountant outputs
+2. E13-T4 through E13-T5 broader accounting connector expansion + accountant outputs
 
 ---
 
@@ -918,4 +990,4 @@ A task is **Done** when:
 
 ---
 
-*Last updated: 2026-09-14 — Completed E1-T4 (rebalanceBudget tests): added `lib/__tests__/rebalanceBudget.test.ts` covering all 6 over-budget strategies, all `SurplusAllocation` values, locked-field behavior, balanced/no-op flow, and `recommendations_only` immutability; 22 new tests (258 total passing).*
+*Last updated: 2026-12-01 — E14 Phase 3 complete (T8–T10): `ProFormaDashboard.tsx` added with 12-month forecast chart, sensitivity sliders (income/expense growth), one-time event editor, and actuals reconciliation table; `impact12Mo` field added to `Recommendation` type; `enrichRecommendationsWithImpact` in `BudgetDashboard.tsx` for 4 key rec IDs; `RecommendationList` shows annual impact badge. Build passes, tests green.*

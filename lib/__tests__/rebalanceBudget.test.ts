@@ -317,3 +317,139 @@ describe('rebalanceBudget', () => {
     expect(result.message).toBe('Budget is already balanced.');
   });
 });
+
+// ─── five_bucket_rule ─────────────────────────────────────────────────────────
+
+describe('five_bucket_rule strategy', () => {
+  function makeSalaryInputs(overrides: Partial<BudgetInputs> = {}): BudgetInputs {
+    return createInputs({
+      // Use a simple all-cash income so net ≈ gross for predictable math
+      annualSalary: 0,
+      otherMonthlyIncome: 10000,
+      state: 'no_state_tax',
+      isSavingsByPercentage: false,
+      debts: [],
+      extraDebtPayoff: 0,
+      emergencyFundContribution: 0,
+      houseDownPaymentContribution: 0,
+      generalCashSavings: 0,
+      taxableInvestments: 0,
+      retirementContributionPercent: 0,
+      iraContribution: 0,
+      maxOutIRA: false,
+      hsaEligible: false,
+      funEntertainment: 500,
+      diningOut: 300,
+      travel: 100,
+      personalSpending: 0,
+      clothes: 0,
+      subscriptions: 0,
+      gifts: 0,
+      miscBuffer: 0,
+      ...overrides,
+    });
+  }
+
+  it('returns success:true for a valid income', () => {
+    const result = rebalanceBudget(makeSalaryInputs(), 'five_bucket_rule', 'leave_as_buffer');
+    expect(result.success).toBe(true);
+  });
+
+  it('returns success:false when net income is zero', () => {
+    const result = rebalanceBudget(
+      createInputs({ otherMonthlyIncome: 0 }),
+      'five_bucket_rule',
+      'leave_as_buffer'
+    );
+    expect(result.success).toBe(false);
+  });
+
+  it('sets fun bucket (lifestyle + diningOut) to 5% of net', () => {
+    const inputs = makeSalaryInputs();
+    const result = rebalanceBudget(inputs, 'five_bucket_rule', 'leave_as_buffer');
+    const fun =
+      result.updatedInputs.funEntertainment +
+      result.updatedInputs.diningOut +
+      result.updatedInputs.travel +
+      result.updatedInputs.personalSpending +
+      result.updatedInputs.clothes +
+      result.updatedInputs.subscriptions +
+      result.updatedInputs.gifts +
+      result.updatedInputs.miscBuffer;
+    // net ≈ 10000 (other monthly income, no taxes), 5% = 500
+    expect(fun).toBeCloseTo(10000 * 0.05, 0);
+  });
+
+  it('sets emergency fund to 10% when no debts exist', () => {
+    const inputs = makeSalaryInputs({ debts: [] });
+    const result = rebalanceBudget(inputs, 'five_bucket_rule', 'leave_as_buffer');
+    expect(result.updatedInputs.emergencyFundContribution).toBeCloseTo(10000 * 0.10, 0);
+    expect(result.updatedInputs.extraDebtPayoff).toBe(0);
+  });
+
+  it('sets extra debt payoff to 10% and zeroes emergency fund when debts exist', () => {
+    const inputs = makeSalaryInputs({
+      debts: [{ id: '1', name: 'Car', balance: 5000, interestRate: 6, minimumPayment: 100 }],
+      emergencyFundContribution: 200,
+    });
+    const result = rebalanceBudget(inputs, 'five_bucket_rule', 'leave_as_buffer');
+    expect(result.updatedInputs.extraDebtPayoff).toBeCloseTo(10000 * 0.10, 0);
+    expect(result.updatedInputs.emergencyFundContribution).toBe(0);
+  });
+
+  it('splits short-term 15% equally between house fund and general savings', () => {
+    const inputs = makeSalaryInputs();
+    const result = rebalanceBudget(inputs, 'five_bucket_rule', 'leave_as_buffer');
+    const half = 10000 * 0.15 * 0.5;
+    expect(result.updatedInputs.houseDownPaymentContribution).toBeCloseTo(half, 0);
+    expect(result.updatedInputs.generalCashSavings).toBeCloseTo(half, 0);
+  });
+
+  it('sets taxable investments to 15% of net when no after-tax IRA', () => {
+    const inputs = makeSalaryInputs({ iraContribution: 0, maxOutIRA: false });
+    const result = rebalanceBudget(inputs, 'five_bucket_rule', 'leave_as_buffer');
+    expect(result.updatedInputs.taxableInvestments).toBeCloseTo(10000 * 0.15, 0);
+  });
+
+  it('does not modify locked fields', () => {
+    const inputs = makeSalaryInputs({
+      funEntertainment: 999,
+      lockedFields: { funEntertainment: true },
+    });
+    const result = rebalanceBudget(inputs, 'five_bucket_rule', 'leave_as_buffer');
+    expect(result.updatedInputs.funEntertainment).toBe(999);
+    expect(result.changes.map((c) => c.fieldId)).not.toContain('funEntertainment');
+  });
+
+  it('records changes list with correct before/after values', () => {
+    const inputs = makeSalaryInputs({ emergencyFundContribution: 50 });
+    const result = rebalanceBudget(inputs, 'five_bucket_rule', 'leave_as_buffer');
+    const efChange = result.changes.find((c) => c.fieldId === 'emergencyFundContribution');
+    expect(efChange).toBeDefined();
+    expect(efChange!.oldValue).toBe(50);
+    expect(efChange!.newValue).toBeCloseTo(10000 * 0.10, 0);
+    expect(efChange!.delta).toBeCloseTo(10000 * 0.10 - 50, 0);
+  });
+
+  it('message mentions essentials over-target when essentials exceed 55%', () => {
+    // High rent forces essentials > 55%
+    const inputs = makeSalaryInputs({ rent: 7000 });
+    const result = rebalanceBudget(inputs, 'five_bucket_rule', 'leave_as_buffer');
+    expect(result.message).toMatch(/55%|⚠️/);
+  });
+
+  it('proportionally scales fun bucket when current fun is non-zero', () => {
+    const inputs = makeSalaryInputs({
+      funEntertainment: 800,
+      diningOut: 400,
+      travel: 0,
+    });
+    const result = rebalanceBudget(inputs, 'five_bucket_rule', 'leave_as_buffer');
+    // Both should scale by the same factor (target / current_total)
+    const target = 10000 * 0.05; // 500
+    const currentTotal = 800 + 400; // 1200 (from LIFESTYLE_FIELDS)
+    const scale = target / currentTotal;
+    expect(result.updatedInputs.funEntertainment).toBeCloseTo(800 * scale, 0);
+    expect(result.updatedInputs.diningOut).toBeCloseTo(400 * scale, 0);
+  });
+});

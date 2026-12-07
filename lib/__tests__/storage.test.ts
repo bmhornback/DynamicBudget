@@ -1,6 +1,7 @@
 import { DEFAULT_INPUTS } from '../defaultScenarios';
 import { calculateBudgetBreakdown } from '../budgetCalculations';
 import {
+  clearProFormaState,
   createShareableBudgetUrl,
   decodeBudgetInputsFromShare,
   encodeBudgetInputsForShare,
@@ -9,9 +10,11 @@ import {
   loadBudgetInputsFromShareUrl,
   loadCustomPresets,
   loadNamedBudgets,
+  loadProFormaState,
   saveBudgetInputs,
   saveCustomPreset,
   saveNamedBudget,
+  saveProFormaState,
   SHARE_PAYLOAD_VERSION,
 } from '../storage';
 import { Buffer as NodeBuffer } from 'node:buffer';
@@ -199,5 +202,80 @@ describe('shareable budget URL helpers', () => {
     expect(loadNamedBudgets({ userId: 'bob' })).toEqual([]);
     expect(loadCustomPresets({ userId: 'alice' })).toHaveLength(1);
     expect(loadCustomPresets({ userId: 'bob' })).toEqual([]);
+  });
+});
+
+// ─── Pro Forma State Persistence ──────────────────────────────────────────────
+
+describe('pro forma state persistence', () => {
+  beforeEach(() => {
+    let store: Record<string, string> = {};
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: {
+        getItem: (key: string) => store[key] ?? null,
+        setItem: (key: string, value: string) => { store[key] = value; },
+        removeItem: (key: string) => { delete store[key]; },
+        clear: () => { store = {}; },
+      },
+    });
+  });
+
+  it('returns null when nothing is stored', () => {
+    expect(loadProFormaState()).toBeNull();
+  });
+
+  it('round-trips actuals, events, and growth rates', () => {
+    const state = {
+      actuals: [{ month: '2026-11', actualIncome: 9000, actualExpenses: 7500 }],
+      oneTimeEvents: [{ monthOffset: 2, amount: 5000, type: 'income' as const, label: 'Bonus' }],
+      incomeGrowthRate: 0.05,
+      expenseGrowthRate: 0.03,
+      version: 1 as const,
+    };
+    saveProFormaState(state);
+    const loaded = loadProFormaState();
+    expect(loaded).not.toBeNull();
+    expect(loaded!.actuals).toEqual(state.actuals);
+    expect(loaded!.oneTimeEvents).toEqual(state.oneTimeEvents);
+    expect(loaded!.incomeGrowthRate).toBe(0.05);
+    expect(loaded!.expenseGrowthRate).toBe(0.03);
+  });
+
+  it('returns null for a corrupt payload', () => {
+    globalThis.localStorage.setItem('dynamicbudget_proforma_state', '{invalid json}');
+    expect(loadProFormaState()).toBeNull();
+  });
+
+  it('returns null when version does not match', () => {
+    globalThis.localStorage.setItem(
+      'dynamicbudget_proforma_state',
+      JSON.stringify({ version: 99, actuals: [], oneTimeEvents: [], incomeGrowthRate: 0, expenseGrowthRate: 0 })
+    );
+    expect(loadProFormaState()).toBeNull();
+  });
+
+  it('defaults missing fields to empty arrays and zero rates', () => {
+    globalThis.localStorage.setItem(
+      'dynamicbudget_proforma_state',
+      JSON.stringify({ version: 1 })
+    );
+    const loaded = loadProFormaState();
+    expect(loaded!.actuals).toEqual([]);
+    expect(loaded!.oneTimeEvents).toEqual([]);
+    expect(loaded!.incomeGrowthRate).toBe(0);
+    expect(loaded!.expenseGrowthRate).toBe(0);
+  });
+
+  it('clearProFormaState removes stored data', () => {
+    saveProFormaState({
+      actuals: [{ month: '2026-10', actualIncome: 8000, actualExpenses: 7000 }],
+      oneTimeEvents: [],
+      incomeGrowthRate: 0,
+      expenseGrowthRate: 0,
+      version: 1,
+    });
+    clearProFormaState();
+    expect(loadProFormaState()).toBeNull();
   });
 });
