@@ -301,7 +301,7 @@ export function estimateDebtPayoffMonths(inputs: BudgetInputs): number | null {
  * Pass pre-computed breakdowns via `options.baseBreakdown` / `options.altBreakdown`
  * to avoid redundant `calculateBudgetBreakdown` calls when the caller already
  * has them (e.g., from a React component).  `compareScenarioImpact` without
- * pre-computed breakdowns runs 4 computations (base × 2, alt × 2); passing
+ * pre-computed breakdowns runs up to 2 computations (1 per scenario); passing
  * both reduces that to 0 extra computations.
  */
 export function compareScenarioImpact(

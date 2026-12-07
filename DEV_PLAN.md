@@ -990,4 +990,4 @@ A task is **Done** when:
 
 ---
 
-*Last updated: 2026-12-01 — E14 Phase 3 complete (T8–T10): `ProFormaDashboard.tsx` added with 12-month forecast chart, sensitivity sliders (income/expense growth), one-time event editor, and actuals reconciliation table; `impact12Mo` field added to `Recommendation` type; `enrichRecommendationsWithImpact` in `BudgetDashboard.tsx` for 4 key rec IDs; `RecommendationList` shows annual impact badge. Build passes, 467 tests green.*
+*Last updated: 2026-12-01 — E14 Phase 3 complete (T8–T10): `ProFormaDashboard.tsx` added with 12-month forecast chart, sensitivity sliders (income/expense growth), one-time event editor, and actuals reconciliation table; `impact12Mo` field added to `Recommendation` type; `enrichRecommendationsWithImpact` in `BudgetDashboard.tsx` for 4 key rec IDs; `RecommendationList` shows annual impact badge. Build passes, tests green.*

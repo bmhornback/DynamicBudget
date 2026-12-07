@@ -2,6 +2,7 @@
 
 import React from 'react';
 import type { Recommendation } from '@/types/budget';
+import { formatCurrency } from '@/lib/formatters';
 import BudgetCard from './BudgetCard';
 import DecisionTracePanel from './DecisionTracePanel';
 
@@ -29,8 +30,6 @@ const SEVERITY_STYLES = {
     detail: 'text-green-700',
   },
 };
-
-import { formatCurrency } from '@/lib/formatters';
 
 export default function RecommendationList({ recommendations }: RecommendationListProps) {
   if (recommendations.length === 0) {
