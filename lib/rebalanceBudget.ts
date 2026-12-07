@@ -4,6 +4,7 @@
  */
 
 import type {
+  BudgetBreakdown,
   BudgetInputs,
   RebalanceResult,
   RebalanceChange,
@@ -216,6 +217,118 @@ function allocateSurplus(
   return { updatedInputs: updated, changes };
 }
 
+// ─── Five-Bucket Rule (55/5/10/15/15) ────────────────────────────────────────
+
+/**
+ * Five-bucket paycheck allocation framework:
+ *   55% → Essentials  (housing, utilities, groceries, transport, health)
+ *    5% → Fun money   (lifestyle fields including dining out)
+ *   10% → Debt or emergency fund (debt takes priority when balances exist)
+ *   15% → Short-term goals (house fund + general savings)
+ *   15% → Long-term investing (taxable investments; pre-tax 401k/HSA already removed from net)
+ *
+ * Essentials are treated as fixed — the strategy reports whether they fit
+ * within 55% and warns if not, but does not modify housing/utilities/etc.
+ * All other buckets are actively set to their target amounts.
+ */
+function applyFiveBucketRule(
+  inputs: BudgetInputs,
+  breakdown: BudgetBreakdown
+): RebalanceResult {
+  const net = breakdown.netMonthlyIncome;
+  if (net <= 0) {
+    return {
+      updatedInputs: inputs,
+      changes: [],
+      newBuffer: breakdown.remainingMonthlyBuffer,
+      success: false,
+      message: 'No income to allocate — enter an annual salary first.',
+    };
+  }
+
+  const updated = cloneInputs(inputs);
+  const changes: RebalanceChange[] = [];
+
+  const setField = (field: keyof BudgetInputs, rawValue: number) => {
+    if (isFieldLocked(updated, field as string)) return;
+    const oldValue = getNumericValue(updated, field);
+    const newValue = Math.round(Math.max(0, rawValue) * 100) / 100;
+    if (Math.abs(newValue - oldValue) < 0.01) return;
+    changes.push({
+      fieldId: field as string,
+      label: FIELD_LABELS[field] ?? (field as string),
+      oldValue,
+      newValue,
+      delta: newValue - oldValue,
+    });
+    (updated as unknown as Record<string, number>)[field as string] = newValue;
+  };
+
+  // ── Bucket 2 · Fun money (5%) ─────────────────────────────────────────────
+  // Scale all LIFESTYLE_FIELDS (including diningOut) proportionally to 5% of net.
+  const funTarget = net * 0.05;
+  const currentFun =
+    breakdown.totalLifestyle + getNumericValue(inputs, 'diningOut');
+  if (currentFun > 0) {
+    const scale = funTarget / currentFun;
+    for (const field of LIFESTYLE_FIELDS) {
+      setField(field, getNumericValue(updated, field) * scale);
+    }
+  } else {
+    setField('funEntertainment', funTarget);
+  }
+
+  // ── Bucket 3 · Debt or emergency fund (10%) ───────────────────────────────
+  const debtEmergencyTarget = net * 0.10;
+  const hasActiveDebt = (inputs.debts ?? []).some((d) => (d.balance ?? 0) > 0);
+  if (hasActiveDebt) {
+    setField('extraDebtPayoff', debtEmergencyTarget);
+    setField('emergencyFundContribution', 0);
+  } else {
+    setField('emergencyFundContribution', debtEmergencyTarget);
+    setField('extraDebtPayoff', 0);
+  }
+
+  // ── Bucket 4 · Short-term goals (15%) ────────────────────────────────────
+  // Split 50/50 between house down-payment fund and general cash savings.
+  const shortTermTarget = net * 0.15;
+  setField('houseDownPaymentContribution', shortTermTarget * 0.5);
+  setField('generalCashSavings', shortTermTarget * 0.5);
+
+  // ── Bucket 5 · Long-term investing (15%) ─────────────────────────────────
+  // Pre-tax 401k and HSA are already deducted before netMonthlyIncome, so they
+  // don't appear in this cash-flow layer. After-tax IRA contributions do reduce
+  // take-home; credit them toward the 15% target so we don't double-stack.
+  const longTermTarget = net * 0.15;
+  const afterTaxIRA =
+    breakdown.retirement.monthlyIRA + breakdown.retirement.monthlyIRACatchUp;
+  setField('taxableInvestments', Math.max(0, longTermTarget - afterTaxIRA));
+
+  // ── Evaluate essentials (55%) — read-only, not modified ──────────────────
+  const newBreakdown = calculateBudgetBreakdown(updated);
+  const essentialAmount =
+    newBreakdown.totalHousing +
+    newBreakdown.totalUtilities +
+    getNumericValue(inputs, 'groceries') +
+    getNumericValue(inputs, 'householdBasics') + // diningOut moved to fun bucket
+    newBreakdown.totalTransportation +
+    newBreakdown.totalHealth;
+  const essentialPct = Math.round((essentialAmount / net) * 100);
+
+  const over = essentialPct > 55;
+  const message = over
+    ? `Rebalanced to 55/5/10/15/15. ⚠️ Essentials are ${essentialPct}% of take-home (target ≤ 55%) — reducing housing or transport costs would unlock more room.`
+    : `Rebalanced to 55/5/10/15/15 framework. Essentials: ${essentialPct}% | Fun: 5% | Debt/Emergency: 10% | Goals: 15% | Investing: 15%.`;
+
+  return {
+    updatedInputs: updated,
+    changes,
+    newBuffer: newBreakdown.remainingMonthlyBuffer,
+    success: true,
+    message,
+  };
+}
+
 /**
  * Main rebalance function.
  * Adjusts unlocked flexible fields to bring the budget into balance.
@@ -226,6 +339,11 @@ export function rebalanceBudget(
   surplusAllocation: SurplusAllocation
 ): RebalanceResult {
   const breakdown = calculateBudgetBreakdown(inputs);
+
+  // ── Five-bucket rule — handled before surplus/deficit path ────────────────
+  if (strategy === 'five_bucket_rule') {
+    return applyFiveBucketRule(inputs, breakdown);
+  }
 
   // ── Handle surplus ────────────────────────────────────────────────────────
   if (!breakdown.isOverBudget && breakdown.surplus > 0.5) {

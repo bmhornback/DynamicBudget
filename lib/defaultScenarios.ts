@@ -210,6 +210,16 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
       generalCashSavings: 1000,
     },
   },
+  {
+    id: 'balanced_paycheck',
+    name: 'Balanced Paycheck',
+    description:
+      '55/5/10/15/15 framework — essentials ≤ 55%, 5% fun, 10% debt/emergency, 15% short-term goals, 15% long-term investing. Auto Balance enforces the split for your income.',
+    inputs: {
+      budgetMode: 'auto',
+      rebalanceStrategy: 'five_bucket_rule',
+    },
+  },
 ];
 
 /**

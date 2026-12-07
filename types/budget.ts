@@ -35,6 +35,7 @@ export type RebalanceStrategy =
   | 'reduce_house_fund_first'
   | 'reduce_flexible_proportionally'
   | 'reduce_non_required_proportionally'
+  | 'five_bucket_rule'
   | 'recommendations_only';
 
 export type SurplusAllocation =
