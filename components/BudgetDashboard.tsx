@@ -49,6 +49,7 @@ import DecisionSupportCard from './DecisionSupportCard';
 import ProFormaDashboard from './ProFormaDashboard';
 import BudgetFrameworkCard from './BudgetFrameworkCard';
 import NetWorthBridgeChart from './NetWorthBridgeChart';
+import ScenarioImpactCard from './ScenarioImpactCard';
 
 // ─── Impact enrichment (E14-T10) ─────────────────────────────────────────────
 // For select high-signal recommendations, compute the annual dollar impact of
@@ -236,6 +237,7 @@ export default function BudgetDashboard({
         <SinkingFundsCard annualExpensePlan={annualExpensePlan} totalMonthly={breakdown.totalSinkingFunds} />
         <DecisionSupportCard summaries={decisionSupportSummaries} />
         <BudgetFrameworkCard inputs={inputs} breakdown={breakdown} />
+        <ScenarioImpactCard inputs={inputs} breakdown={breakdown} />
         <DebtPayoffDetail projection={debtProjection} debtCount={inputs.debts.length} strategy={inputs.debtPayoffStrategy} />
         <LongTermGoalsDetail goals={goalProjections} />
         <FinancialLiteracyDetail insights={literacyInsights} />
