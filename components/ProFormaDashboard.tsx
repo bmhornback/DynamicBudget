@@ -29,6 +29,7 @@ import {
   getAnchorMonth,
   addForecastMonths,
 } from '@/lib/proForma';
+import { calculateIrregularIncomeAnalysis } from '@/lib/irregularIncome';
 import { saveProFormaState, loadProFormaState } from '@/lib/storage';
 import BudgetCard from './BudgetCard';
 
@@ -68,6 +69,22 @@ type EventFormState = {
 
 export default function ProFormaDashboard({ inputs, breakdown }: ProFormaDashboardProps) {
   const anchor = useMemo(() => getAnchorMonth(), []);
+
+  const irregularAnalysis = useMemo(
+    () =>
+      inputs.incomeVariabilityPercent > 0
+        ? calculateIrregularIncomeAnalysis(inputs, breakdown)
+        : null,
+    [inputs, breakdown]
+  );
+  const p25Breakdown = useMemo(
+    () => irregularAnalysis?.scenarios.find((s) => s.percentile === 25)?.breakdown ?? null,
+    [irregularAnalysis]
+  );
+  const p75Breakdown = useMemo(
+    () => irregularAnalysis?.scenarios.find((s) => s.percentile === 75)?.breakdown ?? null,
+    [irregularAnalysis]
+  );
 
   // ── Load persisted state once on mount ────────────────────────────────
   const [incomeGrowth, setIncomeGrowth] = useState<number>(() => {
@@ -164,6 +181,29 @@ export default function ProFormaDashboard({ inputs, breakdown }: ProFormaDashboa
 
   const summary = useMemo(() => summarizeProFormaImpact(forecast), [forecast]);
 
+  const p25Forecast = useMemo(
+    () =>
+      p25Breakdown
+        ? buildProFormaForecast(
+            inputs,
+            { forecastMonths: 12, anchorMonth: anchor, annualIncomeGrowthRate: incomeGrowth, annualExpenseGrowthRate: expenseGrowth, oneTimeEvents, actuals },
+            p25Breakdown
+          )
+        : null,
+    [inputs, p25Breakdown, anchor, incomeGrowth, expenseGrowth, oneTimeEvents, actuals]
+  );
+  const p75Forecast = useMemo(
+    () =>
+      p75Breakdown
+        ? buildProFormaForecast(
+            inputs,
+            { forecastMonths: 12, anchorMonth: anchor, annualIncomeGrowthRate: incomeGrowth, annualExpenseGrowthRate: expenseGrowth, oneTimeEvents, actuals },
+            p75Breakdown
+          )
+        : null,
+    [inputs, p75Breakdown, anchor, incomeGrowth, expenseGrowth, oneTimeEvents, actuals]
+  );
+
   // hasActuals: check both the forecast window AND any past-month actuals
   const hasActuals =
     forecast.some((m) => m.actualFreeCashFlow !== null) ||
@@ -174,14 +214,18 @@ export default function ProFormaDashboard({ inputs, breakdown }: ProFormaDashboa
 
   const chartData = useMemo(
     () =>
-      forecast.map((m) => ({
+      forecast.map((m, i) => ({
         label: formatMonthShort(m.month),
         projectedFCF: m.projectedFreeCashFlow,
         actualFCF: m.actualFreeCashFlow,
         varianceImpact: m.varianceImpact !== 0 ? m.varianceImpact : null,
+        p25FCF: p25Forecast?.[i]?.projectedFreeCashFlow ?? undefined,
+        p75FCF: p75Forecast?.[i]?.projectedFreeCashFlow ?? undefined,
       })),
-    [forecast]
+    [forecast, p25Forecast, p75Forecast]
   );
+
+  const hasVariability = inputs.incomeVariabilityPercent > 0;
 
   // For the actuals table, past months (not in forecast) use today's baseline.
   const getActualsTableRow = useCallback(
@@ -306,6 +350,12 @@ export default function ProFormaDashboard({ inputs, breakdown }: ProFormaDashboa
         </div>
       </div>
 
+      {hasVariability && (
+        <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+          <span className="font-medium">Income variability {inputs.incomeVariabilityPercent}% set</span> — dashed lines show P25 (bad month) and P75 (good month) FCF scenarios.
+        </p>
+      )}
+
       {/* ── Summary Metrics ── */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
         <MetricPill
@@ -399,6 +449,32 @@ export default function ProFormaDashboard({ inputs, breakdown }: ProFormaDashboa
                 dot={{ r: 4, fill: '#10b981', strokeWidth: 0 }}
                 activeDot={{ r: 6 }}
                 connectNulls={false}
+                animationDuration={500}
+              />
+            )}
+            {hasVariability && p75Forecast && (
+              <Line
+                type="monotone"
+                dataKey="p75FCF"
+                name={`P75 (good month, +${inputs.incomeVariabilityPercent}%)`}
+                stroke="#86efac"
+                strokeWidth={1.5}
+                strokeDasharray="5 3"
+                dot={false}
+                activeDot={{ r: 4 }}
+                animationDuration={500}
+              />
+            )}
+            {hasVariability && p25Forecast && (
+              <Line
+                type="monotone"
+                dataKey="p25FCF"
+                name={`P25 (bad month, −${inputs.incomeVariabilityPercent}%)`}
+                stroke="#fca5a5"
+                strokeWidth={1.5}
+                strokeDasharray="5 3"
+                dot={false}
+                activeDot={{ r: 4 }}
                 animationDuration={500}
               />
             )}
