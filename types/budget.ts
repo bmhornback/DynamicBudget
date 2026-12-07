@@ -817,6 +817,10 @@ export interface ScenarioImpactOptions {
   anchorMonth?: string;
   initialNetWorth?: number;
   annualGrowthRate?: number;
+  /** Pre-computed breakdown for the base scenario — avoids a redundant calculateBudgetBreakdown call. */
+  baseBreakdown?: BudgetBreakdown;
+  /** Pre-computed breakdown for the alt scenario — avoids a redundant calculateBudgetBreakdown call. */
+  altBreakdown?: BudgetBreakdown;
 }
 
 export interface ScenarioImpactHorizon {

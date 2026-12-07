@@ -15,6 +15,7 @@
  */
 
 import type {
+  BudgetBreakdown,
   BudgetInputs,
   ProFormaActualsEntry,
   ProFormaForecastOptions,
@@ -62,10 +63,15 @@ function roundCurrency(value: number): number {
  * compounding monthly and optional one-time events layered on top.
  * Actuals, when provided, replace projections and expose the variance
  * impact in real dollars.
+ *
+ * Pass a pre-computed `breakdown` as the third argument to avoid an extra
+ * `calculateBudgetBreakdown` call when the caller already has one (e.g., a
+ * React component that received it as a prop).
  */
 export function buildProFormaForecast(
   inputs: BudgetInputs,
-  options: ProFormaForecastOptions = {}
+  options: ProFormaForecastOptions = {},
+  precomputedBreakdown?: BudgetBreakdown
 ): ProFormaMonthlyProjection[] {
   const {
     forecastMonths = 12,
@@ -76,7 +82,7 @@ export function buildProFormaForecast(
   } = options;
 
   const anchorMonth = getAnchorMonth(options.anchorMonth);
-  const breakdown = calculateBudgetBreakdown(inputs);
+  const breakdown = precomputedBreakdown ?? calculateBudgetBreakdown(inputs);
   const baselineIncome = breakdown.netMonthlyIncome;
   const baselineExpenses = breakdown.totalAllocated;
 

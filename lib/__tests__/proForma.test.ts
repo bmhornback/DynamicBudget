@@ -369,3 +369,48 @@ describe('summarizeProFormaImpact', () => {
     expect(summary.endingActualRunRate).toBeCloseTo(2300, 0);
   });
 });
+
+// ─── buildProFormaForecast — precomputedBreakdown ─────────────────────────────
+
+describe('buildProFormaForecast with precomputedBreakdown', () => {
+  const ANCHOR = '2026-01';
+
+  it('uses precomputedBreakdown instead of recomputing', () => {
+    const inputs = makeInputs();
+    const breakdown = calculateBudgetBreakdown(inputs);
+
+    // Build once without and once with the pre-computed breakdown — results must match.
+    const withoutPrecomputed = buildProFormaForecast(inputs, { forecastMonths: 3, anchorMonth: ANCHOR });
+    const withPrecomputed = buildProFormaForecast(inputs, { forecastMonths: 3, anchorMonth: ANCHOR }, breakdown);
+
+    withoutPrecomputed.forEach((m, i) => {
+      expect(withPrecomputed[i].projectedIncome).toBeCloseTo(m.projectedIncome, 2);
+      expect(withPrecomputed[i].projectedExpenses).toBeCloseTo(m.projectedExpenses, 2);
+      expect(withPrecomputed[i].projectedFreeCashFlow).toBeCloseTo(m.projectedFreeCashFlow, 2);
+    });
+  });
+
+  it('honours custom baseline from an overridden breakdown', () => {
+    const inputs = makeInputs();
+    const breakdown = calculateBudgetBreakdown(inputs);
+
+    // Inject a synthetic breakdown with a known fixed income.
+    const syntheticBreakdown = { ...breakdown, netMonthlyIncome: 99999, totalAllocated: 1 };
+    const result = buildProFormaForecast(inputs, { forecastMonths: 1, anchorMonth: ANCHOR }, syntheticBreakdown);
+
+    // The forecast must use the injected income, not the real one.
+    expect(result[0].projectedIncome).toBeCloseTo(99999, 0);
+    expect(result[0].projectedExpenses).toBeCloseTo(1, 0);
+  });
+
+  it('produces identical results with and without precomputedBreakdown under growth rates', () => {
+    const inputs = makeInputs();
+    const breakdown = calculateBudgetBreakdown(inputs);
+    const opts = { forecastMonths: 12, anchorMonth: ANCHOR, annualIncomeGrowthRate: 0.05 };
+
+    const withoutPre = buildProFormaForecast(inputs, opts);
+    const withPre = buildProFormaForecast(inputs, opts, breakdown);
+
+    expect(withPre.map((m) => m.projectedIncome)).toEqual(withoutPre.map((m) => m.projectedIncome));
+  });
+});

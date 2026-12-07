@@ -383,3 +383,46 @@ describe('compareScenarioImpact', () => {
     expect(h12.deltaFreeCashFlow).toBeGreaterThan(h6.deltaFreeCashFlow);
   });
 });
+
+// ─── compareScenarioImpact — precomputedBreakdowns ────────────────────────────
+
+describe('compareScenarioImpact with precomputedBreakdowns', () => {
+  it('produces identical results when pre-computed breakdowns match the inputs', () => {
+    const base = makeInputs({ annualSalary: 120000 });
+    const alt = makeInputs({ annualSalary: 150000 });
+
+    const baseBreakdown = calculateBudgetBreakdown(base);
+    const altBreakdown = calculateBudgetBreakdown(alt);
+
+    const withoutPre = compareScenarioImpact(base, alt, { anchorMonth: ANCHOR });
+    const withPre = compareScenarioImpact(base, alt, {
+      anchorMonth: ANCHOR,
+      baseBreakdown,
+      altBreakdown,
+    });
+
+    withoutPre.horizons.forEach((h, i) => {
+      expect(withPre.horizons[i].deltaFreeCashFlow).toBeCloseTo(h.deltaFreeCashFlow, 2);
+      expect(withPre.horizons[i].deltaSavings).toBeCloseTo(h.deltaSavings, 2);
+      expect(withPre.horizons[i].deltaNetWorth).toBeCloseTo(h.deltaNetWorth, 2);
+    });
+  });
+
+  it('honours overridden base breakdown', () => {
+    const base = makeInputs();
+    const alt = makeInputs();
+    const baseBreakdown = calculateBudgetBreakdown(base);
+
+    // Inject a synthetic base breakdown with higher income — alt stays natural.
+    const syntheticBase = { ...baseBreakdown, netMonthlyIncome: 99999, totalAllocated: 1000 };
+    const result = compareScenarioImpact(base, alt, {
+      anchorMonth: ANCHOR,
+      baseBreakdown: syntheticBase,
+    });
+
+    // With inflated base income, alt (which uses real income) should have LOWER FCF.
+    result.horizons.forEach((h) => {
+      expect(h.deltaFreeCashFlow).toBeLessThan(0);
+    });
+  });
+});

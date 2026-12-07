@@ -297,6 +297,12 @@ export function estimateDebtPayoffMonths(inputs: BudgetInputs): number | null {
  *
  * Returns deltas for free cash flow, cumulative savings, debt payoff timeline,
  * and projected net worth — all expressed as alt − base so positive = alt is better.
+ *
+ * Pass pre-computed breakdowns via `options.baseBreakdown` / `options.altBreakdown`
+ * to avoid redundant `calculateBudgetBreakdown` calls when the caller already
+ * has them (e.g., from a React component).  `compareScenarioImpact` without
+ * pre-computed breakdowns runs 4 computations (base × 2, alt × 2); passing
+ * both reduces that to 0 extra computations.
  */
 export function compareScenarioImpact(
   baseInputs: BudgetInputs,
@@ -314,11 +320,21 @@ export function compareScenarioImpact(
   const MAX_HORIZON = 12;
   const CHECKPOINTS = [3, 6, 12] as const;
 
-  const baseForecast = buildProFormaForecast(baseInputs, { forecastMonths: MAX_HORIZON, anchorMonth });
-  const altForecast = buildProFormaForecast(altInputs, { forecastMonths: MAX_HORIZON, anchorMonth });
+  // Compute (or reuse) breakdowns exactly once per scenario.
+  const baseBreakdown = options.baseBreakdown ?? calculateBudgetBreakdown(baseInputs);
+  const altBreakdown = options.altBreakdown ?? calculateBudgetBreakdown(altInputs);
 
-  const baseBreakdown = calculateBudgetBreakdown(baseInputs);
-  const altBreakdown = calculateBudgetBreakdown(altInputs);
+  // Pass pre-computed breakdowns so buildProFormaForecast doesn't recompute them.
+  const baseForecast = buildProFormaForecast(
+    baseInputs,
+    { forecastMonths: MAX_HORIZON, anchorMonth },
+    baseBreakdown
+  );
+  const altForecast = buildProFormaForecast(
+    altInputs,
+    { forecastMonths: MAX_HORIZON, anchorMonth },
+    altBreakdown
+  );
 
   const baseNWBridge = buildNetWorthBridge(baseInputs, baseBreakdown, {
     months: MAX_HORIZON,

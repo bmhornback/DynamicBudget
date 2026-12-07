@@ -108,17 +108,24 @@ export default function ProFormaDashboard({ inputs, breakdown }: ProFormaDashboa
   );
 
   // ── Forecast ───────────────────────────────────────────────────────────
+  // Pass the pre-computed breakdown so buildProFormaForecast skips its own
+  // calculateBudgetBreakdown call — avoids a redundant heavy computation on
+  // every slider move, event add, or actuals change.
   const forecast = useMemo(
     () =>
-      buildProFormaForecast(inputs, {
-        forecastMonths: 12,
-        anchorMonth: anchor,
-        annualIncomeGrowthRate: incomeGrowth,
-        annualExpenseGrowthRate: expenseGrowth,
-        oneTimeEvents,
-        actuals,
-      }),
-    [inputs, anchor, incomeGrowth, expenseGrowth, oneTimeEvents, actuals]
+      buildProFormaForecast(
+        inputs,
+        {
+          forecastMonths: 12,
+          anchorMonth: anchor,
+          annualIncomeGrowthRate: incomeGrowth,
+          annualExpenseGrowthRate: expenseGrowth,
+          oneTimeEvents,
+          actuals,
+        },
+        breakdown
+      ),
+    [inputs, breakdown, anchor, incomeGrowth, expenseGrowth, oneTimeEvents, actuals]
   );
 
   const summary = useMemo(() => summarizeProFormaImpact(forecast), [forecast]);
