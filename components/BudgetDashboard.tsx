@@ -44,6 +44,7 @@ import DeferredRender from './DeferredRender';
 import PlanningAssumptionsCard from './PlanningAssumptionsCard';
 import { calculateAnnualExpensePlan } from '@/lib/annualExpenses';
 import { generateDecisionSupportSummaries } from '@/lib/decisionSupport';
+import { BUDGET_THRESHOLDS } from '@/lib/budgetCalculations';
 import SinkingFundsCard from './SinkingFundsCard';
 import DecisionSupportCard from './DecisionSupportCard';
 import ProFormaDashboard from './ProFormaDashboard';
@@ -62,17 +63,17 @@ function enrichRecommendationsWithImpact(
     let impact12Mo: number | undefined;
     switch (rec.id) {
       case 'lifestyle_high': {
-        const excess = breakdown.totalLifestyle - breakdown.netMonthlyIncome * 0.3;
+        const excess = breakdown.totalLifestyle - breakdown.netMonthlyIncome * BUDGET_THRESHOLDS.maxLifestylePercentTakeHome;
         if (excess > 0) impact12Mo = Math.round(excess * 12);
         break;
       }
       case 'housing_payment_high_takehome': {
-        const excess = breakdown.totalHousing - breakdown.netMonthlyIncome * 0.4;
+        const excess = breakdown.totalHousing - breakdown.netMonthlyIncome * BUDGET_THRESHOLDS.rentPercentTakeHome;
         if (excess > 0) impact12Mo = Math.round(excess * 12);
         break;
       }
       case 'car_costs_high': {
-        const excess = breakdown.totalTransportation - breakdown.netMonthlyIncome * 0.15;
+        const excess = breakdown.totalTransportation - breakdown.netMonthlyIncome * BUDGET_THRESHOLDS.carPercentTakeHome;
         if (excess > 0) impact12Mo = Math.round(excess * 12);
         break;
       }
