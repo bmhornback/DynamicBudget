@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import type {
   BudgetBreakdown,
   BudgetInputs,
@@ -47,13 +47,8 @@ function formatMonths(n: number): string {
 }
 
 export default function ScenarioImpactCard({ inputs, breakdown }: ScenarioImpactCardProps) {
-  const [savedBudgets, setSavedBudgets] = useState<NamedBudget[]>([]);
+  const [savedBudgets] = useState<NamedBudget[]>(() => loadNamedBudgets());
   const [selectedKey, setSelectedKey] = useState<ScenarioKey | ''>('');
-
-  // Load saved budgets from localStorage on mount
-  useEffect(() => {
-    setSavedBudgets(loadNamedBudgets());
-  }, []);
 
   // Resolve selected inputs from key
   const selectedInputs = useMemo((): BudgetInputs | null => {
