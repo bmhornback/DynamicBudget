@@ -1,0 +1,65 @@
+{
+  "description": "Forecast free cash flow for a $150k salary in Texas over 12 months, modeling a 5% raise and a $10,000 year-end bonus.",
+  "request": {
+    "salary": 150000,
+    "state": "TX",
+    "filing_status": "single",
+    "age": 32,
+    "expenses": {
+      "rent": 2200,
+      "groceries": 500,
+      "dining_out": 250,
+      "electric": 90,
+      "internet": 70,
+      "phone": 85,
+      "fuel": 160,
+      "car_insurance": 140,
+      "health_insurance": 180,
+      "fun_entertainment": 200,
+      "streaming_subscriptions": 40
+    },
+    "savings": {
+      "retirement_contribution_percent": 10,
+      "employer_match_percent": 3,
+      "monthly_house_fund_contribution": 500,
+      "monthly_taxable_investments": 300
+    },
+    "forecast_months": 12,
+    "annual_income_growth_rate": 0.05,
+    "annual_expense_growth_rate": 0.03,
+    "one_time_events": [
+      {
+        "month_offset": 11,
+        "amount": 10000,
+        "type": "income",
+        "label": "Year-end bonus"
+      }
+    ]
+  },
+  "expected_response_shape": {
+    "anchor_month": "YYYY-MM",
+    "forecast_months": 12,
+    "annual_income_growth_rate": 0.05,
+    "annual_expense_growth_rate": 0.03,
+    "baseline": {
+      "monthly_income": "number > 0",
+      "monthly_expenses": "number > 0",
+      "monthly_fcf": "number"
+    },
+    "forecast": [
+      {
+        "month": "YYYY-MM",
+        "projected_income": "number",
+        "projected_expenses": "number",
+        "projected_fcf": "number",
+        "cumulative_fcf": "number"
+      }
+    ],
+    "summary": {
+      "total_projected_fcf": "number",
+      "ending_run_rate": "number (higher than baseline due to 5% growth + bonus month)",
+      "deficit_months": 0,
+      "projected_runway_months": null
+    }
+  }
+}

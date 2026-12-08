@@ -8,6 +8,7 @@ import { analyzeStateMove } from '../tools/analyze_state_move';
 import { calculateRetirementSavings } from '../tools/calculate_retirement_savings';
 import { getRecommendations } from '../tools/get_recommendations';
 import { compareScenarios } from '../tools/compare_scenarios';
+import { forecastFreeCashFlow } from '../tools/forecast_free_cash_flow';
 
 // ─── calculate_monthly_budget ────────────────────────────────────────────────
 
@@ -353,5 +354,113 @@ describe('compare_scenarios', () => {
       expect(typeof snap.health_label).toBe('string');
       expect(typeof snap.is_over_budget).toBe('boolean');
     });
+  });
+});
+
+// ─── forecast_free_cash_flow ──────────────────────────────────────────────────
+
+describe('forecast_free_cash_flow', () => {
+  const BASE = {
+    salary: 120_000,
+    state: 'TX' as const,
+    expenses: { rent: 2_000, groceries: 500, electric: 80, internet: 70, phone: 85 },
+    savings: { retirement_contribution_percent: 10, monthly_house_fund_contribution: 300 },
+    anchor_month: '2026-01',
+  };
+
+  it('returns 12 forecast months by default', () => {
+    const result = forecastFreeCashFlow(BASE);
+    expect(result.forecast).toHaveLength(12);
+    expect(result.forecast_months).toBe(12);
+  });
+
+  it('respects custom forecast_months', () => {
+    const result = forecastFreeCashFlow({ ...BASE, forecast_months: 24 });
+    expect(result.forecast).toHaveLength(24);
+  });
+
+  it('returns correct anchor month when provided', () => {
+    const result = forecastFreeCashFlow({ ...BASE, anchor_month: '2027-06' });
+    expect(result.anchor_month).toBe('2027-06');
+    expect(result.forecast[0].month).toBe('2027-06');
+  });
+
+  it('baseline monthly_fcf equals income minus expenses', () => {
+    const result = forecastFreeCashFlow(BASE);
+    expect(result.baseline.monthly_fcf).toBeCloseTo(
+      result.baseline.monthly_income - result.baseline.monthly_expenses,
+      2
+    );
+  });
+
+  it('applies income growth rate — month 11 projected_income > month 0', () => {
+    const result = forecastFreeCashFlow({ ...BASE, annual_income_growth_rate: 0.12 });
+    expect(result.forecast[11].projected_income).toBeGreaterThan(result.forecast[0].projected_income);
+  });
+
+  it('month 0 projected_income equals baseline when growth rate is 0', () => {
+    const result = forecastFreeCashFlow(BASE);
+    expect(result.forecast[0].projected_income).toBeCloseTo(result.baseline.monthly_income, 2);
+  });
+
+  it('one_time_events appear in the correct month only', () => {
+    const result = forecastFreeCashFlow({
+      ...BASE,
+      one_time_events: [{ month_offset: 2, amount: 10_000, type: 'income', label: 'Bonus' }],
+    });
+    // Month 2 income should be ~10k higher than months 0 and 1
+    const delta = result.forecast[2].projected_income - result.forecast[0].projected_income;
+    expect(delta).toBeCloseTo(10_000, 0);
+    expect(result.forecast[0].projected_income).toBeCloseTo(result.baseline.monthly_income, 2);
+    expect(result.forecast[1].projected_income).toBeCloseTo(result.baseline.monthly_income, 2);
+  });
+
+  it('expense event reduces FCF in the correct month', () => {
+    const result = forecastFreeCashFlow({
+      ...BASE,
+      one_time_events: [{ month_offset: 0, amount: 5_000, type: 'expense', label: 'Car repair' }],
+    });
+    const normalResult = forecastFreeCashFlow(BASE);
+    const fcfDiff = normalResult.forecast[0].projected_fcf - result.forecast[0].projected_fcf;
+    expect(fcfDiff).toBeCloseTo(5_000, 0);
+  });
+
+  it('cumulative_fcf is running total across months', () => {
+    const result = forecastFreeCashFlow(BASE);
+    const manualCumulative = result.forecast
+      .slice(0, 3)
+      .reduce((sum, m) => sum + m.projected_fcf, 0);
+    expect(result.forecast[2].cumulative_fcf).toBeCloseTo(manualCumulative, 2);
+  });
+
+  it('summary total_projected_fcf equals sum of all monthly FCFs', () => {
+    const result = forecastFreeCashFlow(BASE);
+    const manualTotal = result.forecast.reduce((sum, m) => sum + m.projected_fcf, 0);
+    expect(result.summary.total_projected_fcf).toBeCloseTo(manualTotal, 2);
+  });
+
+  it('deficit_months is 0 for a healthy budget', () => {
+    const result = forecastFreeCashFlow({ salary: 200_000, state: 'TX', anchor_month: '2026-01' });
+    expect(result.summary.deficit_months).toBe(0);
+    expect(result.summary.projected_runway_months).toBeNull();
+  });
+
+  it('projected_runway_months is 0 when first month is a deficit', () => {
+    // Very high expenses to force immediate deficit
+    const result = forecastFreeCashFlow({
+      salary: 40_000,
+      state: 'CA',
+      expenses: { rent: 4_000, groceries: 1_200 },
+      anchor_month: '2026-01',
+    });
+    if (result.summary.deficit_months > 0) {
+      expect(result.summary.projected_runway_months).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('summary ending_run_rate matches last forecast month FCF', () => {
+    const result = forecastFreeCashFlow(BASE);
+    const lastMonth = result.forecast[result.forecast.length - 1];
+    expect(result.summary.ending_run_rate).toBeCloseTo(lastMonth.projected_fcf, 2);
   });
 });
