@@ -857,6 +857,7 @@ export function loadAuthUser(): AuthUser | null {
   try {
     const stored = localStorage.getItem(AUTH_USER_KEY);
     if (!stored) return null;
+<<<<<<< HEAD
     const data = JSON.parse(stored) as Partial<AuthUser> | null;
     if (!data || typeof data !== 'object') return null;
 
@@ -881,6 +882,28 @@ export function loadAuthUser(): AuthUser | null {
       avatarUrl: data.avatarUrl,
       token: data.token,
       signedInAt: data.signedInAt,
+=======
+    const data = JSON.parse(stored);
+    if (!data || typeof data !== 'object') return null;
+
+    const parsed = data as Partial<AuthUser>;
+    if (parsed.provider !== 'github') return null;
+    if (!parsed.userId || typeof parsed.userId !== 'string') return null;
+    if (!parsed.username || typeof parsed.username !== 'string') return null;
+    if (!parsed.displayName || typeof parsed.displayName !== 'string') return null;
+    if (!parsed.token || typeof parsed.token !== 'string') return null;
+    if (!parsed.signedInAt || typeof parsed.signedInAt !== 'string') return null;
+    if (parsed.avatarUrl !== null && typeof parsed.avatarUrl !== 'string') return null;
+
+    return {
+      provider: 'github',
+      userId: parsed.userId,
+      username: parsed.username,
+      displayName: parsed.displayName,
+      avatarUrl: parsed.avatarUrl ?? null,
+      token: parsed.token,
+      signedInAt: parsed.signedInAt,
+>>>>>>> origin/main
     };
   } catch (error) {
     console.warn('Failed to load auth user:', error);

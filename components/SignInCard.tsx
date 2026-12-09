@@ -55,7 +55,7 @@ export default function SignInCard({ currentUser, onSignIn, onSignOut }: SignInC
 
   // Polling loop — runs while phase === 'polling'
   const scheduleNextPoll = useCallback(
-    (deviceCode: string, intervalMs: number, expiresAt: number, verificationUri: string, userCode: string) => {
+    function scheduleNextPoll(deviceCode: string, intervalMs: number, expiresAt: number, verificationUri: string, userCode: string) {
       if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
 
       pollTimerRef.current = setTimeout(async () => {
