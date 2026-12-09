@@ -14,6 +14,15 @@ import {
   TRADITIONAL_IRA_PHASEOUT_SINGLE_END,
   TRADITIONAL_IRA_PHASEOUT_MFJ_START,
   TRADITIONAL_IRA_PHASEOUT_MFJ_END,
+  ROTH_IRA_PHASEOUT_SINGLE_START,
+  ROTH_IRA_PHASEOUT_SINGLE_END,
+  ROTH_IRA_PHASEOUT_MFJ_START,
+  ROTH_IRA_PHASEOUT_MFJ_END,
+  ANNUAL_IRA_LIMIT,
+  ANNUAL_IRA_CATCHUP_LIMIT,
+  ANNUAL_HSA_LIMIT_SELF,
+  ANNUAL_HSA_LIMIT_FAMILY,
+  getFederalBracketRate,
 } from './taxCalculations';
 
 /**
@@ -293,6 +302,77 @@ export function generateRecommendations(
         severity: 'warning',
         message: `Your income exceeds Traditional IRA contribution limits.`,
         detail: `At your income level ($${grossAnnual.toLocaleString()}), Traditional IRA contributions are not tax-deductible. Consider a Roth IRA or Backdoor Roth strategy.`,
+      });
+    }
+  }
+
+  // ── Strategy 1: Traditional vs Roth optimizer ─────────────────────────────
+  const grossAnnualForStrategies = breakdown.taxes.grossAnnual;
+  const marginalRate = getFederalBracketRate(grossAnnualForStrategies, inputs.filingStatus);
+  const rothPhaseoutStart = inputs.filingStatus === 'married_jointly'
+    ? ROTH_IRA_PHASEOUT_MFJ_START
+    : ROTH_IRA_PHASEOUT_SINGLE_START;
+  const rothPhaseoutEnd = inputs.filingStatus === 'married_jointly'
+    ? ROTH_IRA_PHASEOUT_MFJ_END
+    : ROTH_IRA_PHASEOUT_SINGLE_END;
+  const tradPhaseoutEnd = inputs.filingStatus === 'married_jointly'
+    ? TRADITIONAL_IRA_PHASEOUT_MFJ_END
+    : TRADITIONAL_IRA_PHASEOUT_SINGLE_END;
+
+  if (
+    (inputs.iraType === 'roth' || !inputs.maxOutIRA) &&
+    (marginalRate <= 0.12) &&
+    grossAnnualForStrategies < rothPhaseoutStart
+  ) {
+    recs.push({
+      id: 'roth_ira_preferred',
+      severity: 'info',
+      message: 'Consider maxing a Roth IRA — your effective tax rate makes it a strong fit.',
+      detail: `In the 12% bracket or below, paying tax now and withdrawing tax-free in retirement typically wins. For 2027 the Roth limit is $${ANNUAL_IRA_LIMIT.toLocaleString()} ($${(ANNUAL_IRA_LIMIT + ANNUAL_IRA_CATCHUP_LIMIT).toLocaleString()} at 50+).`,
+    });
+  }
+
+  if (
+    (inputs.iraType === 'traditional' || !inputs.maxOutIRA) &&
+    (marginalRate >= 0.32) &&
+    grossAnnualForStrategies < tradPhaseoutEnd
+  ) {
+    recs.push({
+      id: 'traditional_ira_preferred',
+      severity: 'info',
+      message: 'A traditional IRA deduction may save you more than a Roth at your income.',
+      detail: 'In the 32% bracket or above, the upfront deduction is worth more than tax-free withdrawals for most people. Confirm deductibility at your income level.',
+    });
+  }
+
+  // ── Strategy 2: Backdoor Roth IRA ─────────────────────────────────────────
+  if (
+    (inputs.iraType === 'roth' || inputs.iraType !== 'traditional') &&
+    grossAnnualForStrategies > rothPhaseoutEnd &&
+    inputs.annualSalary > 0
+  ) {
+    recs.push({
+      id: 'backdoor_roth_eligible',
+      severity: 'info',
+      message: 'Direct Roth IRA contributions are phased out at your income — consider a backdoor Roth.',
+      detail: `The backdoor Roth strategy: make a non-deductible traditional IRA contribution ($${ANNUAL_IRA_LIMIT.toLocaleString()} for 2027), then convert it to a Roth IRA. The conversion is taxable only on earnings since contribution. Best when you have no other pre-tax IRA balances (pro-rata rule).`,
+    });
+  }
+
+  // ── Strategy 3: HSA triple advantage ──────────────────────────────────────
+  if (inputs.hsaEligible && !inputs.maxOutHSA) {
+    const hsaLimit = inputs.filingStatus === 'married_jointly'
+      ? ANNUAL_HSA_LIMIT_FAMILY
+      : ANNUAL_HSA_LIMIT_SELF;
+    const annualHsaContribution = inputs.hsaContribution * 12;
+    const annualHsaGap = hsaLimit - annualHsaContribution;
+    if (annualHsaGap > 0) {
+      recs.push({
+        id: 'hsa_triple_advantage',
+        severity: 'info',
+        message: 'Maxing your HSA unlocks a triple tax advantage.',
+        detail: `HSA contributions are pre-tax (reduce AGI), grow tax-free, and withdraw tax-free for qualified medical expenses — the only account with all three benefits. For 2027: $${ANNUAL_HSA_LIMIT_SELF.toLocaleString()} self-only, $${ANNUAL_HSA_LIMIT_FAMILY.toLocaleString()} family. Unused funds invest and roll over forever — treat it as a healthcare retirement account.`,
+        impact12Mo: Math.round(annualHsaGap * marginalRate),
       });
     }
   }

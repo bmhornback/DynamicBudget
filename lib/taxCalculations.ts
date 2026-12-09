@@ -189,11 +189,22 @@ const STATE_TAX_CONFIG: Record<Exclude<StateOfResidence, 'no_state_tax'>, StateT
     ],
   },
   AR: {
+    // Act 1 of First Extraordinary Session 2026: restructured to 5 brackets, top 3.7%, annually indexed.
+    // Source: clearmoneyguide.com/arkansas-tax-brackets-2027; taxmath.org AR 2027
     type: 'bracket',
     bracketsSingle: [
-      { rate: 0.02,  upTo: 4999 },
-      { rate: 0.04,  upTo: 9999 },
-      { rate: 0.047, upTo: Infinity },
+      { rate: 0.00,  upTo: 5599  },
+      { rate: 0.02,  upTo: 10799 },
+      { rate: 0.03,  upTo: 15999 },
+      { rate: 0.034, upTo: 26399 },
+      { rate: 0.037, upTo: Infinity },
+    ],
+    bracketsMFJ: [
+      { rate: 0.00,  upTo: 11198 },
+      { rate: 0.02,  upTo: 21598 },
+      { rate: 0.03,  upTo: 31998 },
+      { rate: 0.034, upTo: 52798 },
+      { rate: 0.037, upTo: Infinity },
     ],
   },
   CA: {
@@ -374,16 +385,17 @@ const STATE_TAX_CONFIG: Record<Exclude<StateOfResidence, 'no_state_tax'>, StateT
     ],
   },
   MO: {
+    // 2027: top rate 4.95%→4.7%; thresholds inflation-indexed. Source: taxmath.org MO 2027
     type: 'bracket',
     bracketsSingle: [
-      { rate: 0.015,  upTo: 1207 },
-      { rate: 0.02,   upTo: 2414 },
-      { rate: 0.025,  upTo: 3621 },
-      { rate: 0.03,   upTo: 4828 },
-      { rate: 0.035,  upTo: 6035 },
-      { rate: 0.04,   upTo: 7242 },
-      { rate: 0.045,  upTo: 8449 },
-      { rate: 0.0495, upTo: Infinity },
+      { rate: 0.00,   upTo: 1348 },
+      { rate: 0.01,   upTo: 2696 },
+      { rate: 0.02,   upTo: 4044 },
+      { rate: 0.03,   upTo: 5392 },
+      { rate: 0.035,  upTo: 6740 },
+      { rate: 0.04,   upTo: 8088 },
+      { rate: 0.045,  upTo: 9436 },
+      { rate: 0.047,  upTo: Infinity },
     ],
   },
   MT: {
@@ -477,16 +489,18 @@ const STATE_TAX_CONFIG: Record<Exclude<StateOfResidence, 'no_state_tax'>, StateT
     ],
   },
   ND: {
+    // 2027: significantly simplified — 0% below $49,575, then 1.95%, then 2.5% above $250,400.
+    // Source: taxmath.org ND 2027; North Dakota HB 1515 (2023) phase-down.
     type: 'bracket',
     bracketsSingle: [
-      { rate: 0.011,  upTo: 44725 },
-      { rate: 0.0204, upTo: 225975 },
-      { rate: 0.0227, upTo: Infinity },
+      { rate: 0.00,   upTo: 49575 },
+      { rate: 0.0195, upTo: 250400 },
+      { rate: 0.025,  upTo: Infinity },
     ],
     bracketsMFJ: [
-      { rate: 0.011,  upTo: 74750 },
-      { rate: 0.0204, upTo: 275925 },
-      { rate: 0.0227, upTo: Infinity },
+      { rate: 0.00,   upTo: 82750 },
+      { rate: 0.0195, upTo: 300500 },
+      { rate: 0.025,  upTo: Infinity },
     ],
   },
   OH: {
@@ -498,56 +512,57 @@ const STATE_TAX_CONFIG: Record<Exclude<StateOfResidence, 'no_state_tax'>, StateT
     ],
   },
   OK: {
+    // 2027: simplified from 6 brackets to 4; top rate 4.75%→4.5% (HB 1058 2024).
+    // Source: taxmath.org OK 2027; taxformcalculator.com OK 2027.
     type: 'bracket',
     bracketsSingle: [
-      { rate: 0.0025, upTo: 1000 },
-      { rate: 0.0075, upTo: 2500 },
-      { rate: 0.0175, upTo: 3750 },
-      { rate: 0.0275, upTo: 4900 },
-      { rate: 0.0375, upTo: 7200 },
-      { rate: 0.0475, upTo: Infinity },
+      { rate: 0.00,  upTo: 3750 },
+      { rate: 0.025, upTo: 4900 },
+      { rate: 0.035, upTo: 7200 },
+      { rate: 0.045, upTo: Infinity },
     ],
     bracketsMFJ: [
-      { rate: 0.0025, upTo: 2000 },
-      { rate: 0.0075, upTo: 5000 },
-      { rate: 0.0175, upTo: 7500 },
-      { rate: 0.0275, upTo: 9800 },
-      { rate: 0.0375, upTo: 12200 },
-      { rate: 0.0475, upTo: Infinity },
+      { rate: 0.00,  upTo: 7500 },
+      { rate: 0.025, upTo: 9800 },
+      { rate: 0.035, upTo: 14400 },
+      { rate: 0.045, upTo: Infinity },
     ],
   },
   OR: {
+    // 2027: rates unchanged (4.75%, 6.75%, 8.75%, 9.9%); lower thresholds inflation-indexed.
+    // Note: our prior code had stale higher thresholds — corrected to 2027 DOR values.
+    // Source: taxmath.org OR 2027; ORS 316.037 annual CPI indexing.
     type: 'bracket',
     bracketsSingle: [
-      { rate: 0.0475, upTo: 10200 },
-      { rate: 0.0675, upTo: 25500 },
+      { rate: 0.0475, upTo: 4550 },
+      { rate: 0.0675, upTo: 11400 },
       { rate: 0.0875, upTo: 125000 },
       { rate: 0.099,  upTo: Infinity },
     ],
     bracketsMFJ: [
-      { rate: 0.0475, upTo: 17400 },
-      { rate: 0.0675, upTo: 43650 },
+      { rate: 0.0475, upTo: 9100 },
+      { rate: 0.0675, upTo: 22800 },
       { rate: 0.0875, upTo: 250000 },
       { rate: 0.099,  upTo: Infinity },
     ],
   },
   RI: {
+    // 2027: thresholds inflation-indexed (~3.5%); NEW 1% surtax on income > $1M (ADV 2026-24).
     type: 'bracket',
     bracketsSingle: [
-      { rate: 0.0375, upTo: 77450 },
-      { rate: 0.0475, upTo: 176050 },
-      { rate: 0.0599, upTo: Infinity },
+      { rate: 0.0375, upTo: 80180 },
+      { rate: 0.0475, upTo: 182400 },
+      { rate: 0.0599, upTo: 1000000 },
+      { rate: 0.0699, upTo: Infinity }, // +1% surtax on income > $1M (FY2027 state budget)
     ],
   },
   SC: {
+    // 2027: simplified from 6 brackets to 2 — 1.99% and 5.21%.
+    // Source: taxmath.org SC 2027; southcarolinapayrollguide.com 2027 withholding.
     type: 'bracket',
     bracketsSingle: [
-      { rate: 0.0,   upTo: 3200 },
-      { rate: 0.03,  upTo: 6430 },
-      { rate: 0.04,  upTo: 9620 },
-      { rate: 0.05,  upTo: 12820 },
-      { rate: 0.06,  upTo: 16030 },
-      { rate: 0.064, upTo: Infinity },
+      { rate: 0.0199, upTo: 30000 },
+      { rate: 0.0521, upTo: Infinity },
     ],
   },
   VT: {
@@ -575,13 +590,16 @@ const STATE_TAX_CONFIG: Record<Exclude<StateOfResidence, 'no_state_tax'>, StateT
     ],
   },
   WV: {
+    // 2027: major rate cuts (SB 203, SB 2 2023–2025 phase-down).
+    // 3%→2.11% / 4%→2.81% / 4.5%→3.16% / 6%→4.22% / 6.5%→4.58%.
+    // Same brackets all filing statuses. Source: taxmath.org WV 2027; ourfinanceguru.com.
     type: 'bracket',
     bracketsSingle: [
-      { rate: 0.03,  upTo: 10000 },
-      { rate: 0.04,  upTo: 25000 },
-      { rate: 0.045, upTo: 40000 },
-      { rate: 0.06,  upTo: 60000 },
-      { rate: 0.065, upTo: Infinity },
+      { rate: 0.0211, upTo: 10000 },
+      { rate: 0.0281, upTo: 25000 },
+      { rate: 0.0316, upTo: 40000 },
+      { rate: 0.0422, upTo: 60000 },
+      { rate: 0.0458, upTo: Infinity },
     ],
   },
   WI: {
@@ -702,6 +720,39 @@ export const TRADITIONAL_IRA_PHASEOUT_SINGLE_END = 93000;
 /** Traditional IRA deduction phase-out for MFJ, contributor covered by a workplace plan (2027) */
 export const TRADITIONAL_IRA_PHASEOUT_MFJ_START = 133000;
 export const TRADITIONAL_IRA_PHASEOUT_MFJ_END = 153000;
+
+/** Roth IRA contribution phase-out for single filers (2027) */
+export const ROTH_IRA_PHASEOUT_SINGLE_START = 158000;
+export const ROTH_IRA_PHASEOUT_SINGLE_END = 173000;
+/** Roth IRA contribution phase-out for MFJ (2027) */
+export const ROTH_IRA_PHASEOUT_MFJ_START = 250000;
+export const ROTH_IRA_PHASEOUT_MFJ_END = 260000;
+
+/** Standard deduction amounts (2027) — exported for use in bracket-rate helpers. */
+export const STANDARD_DEDUCTION_BY_STATUS: Record<FilingStatus, number> = {
+  single: 16600,
+  married_jointly: 33200,
+  head_of_household: 24925,
+};
+
+/**
+ * Returns the marginal federal income tax rate for the given gross annual income
+ * and filing status, after applying the standard deduction.
+ * Uses 2027 brackets (FEDERAL_BRACKETS is module-private; this helper exposes marginal rate).
+ */
+export function getFederalBracketRate(grossAnnual: number, filingStatus: FilingStatus): number {
+  const taxableIncome = Math.max(0, grossAnnual - STANDARD_DEDUCTION_BY_STATUS[filingStatus]);
+  const brackets = FEDERAL_BRACKETS[filingStatus];
+  let previousCeiling = 0;
+  let marginalRate = brackets[0].rate;
+  for (const bracket of brackets) {
+    if (taxableIncome <= previousCeiling) break;
+    marginalRate = bracket.rate;
+    if (taxableIncome <= bracket.upTo) break;
+    previousCeiling = bracket.upTo;
+  }
+  return marginalRate;
+}
 
 /**
  * Get age-adjusted 401k contribution limit.
