@@ -866,25 +866,3 @@ export interface ProFormaState {
   expenseGrowthRate: number;
   version: number;
 }
-
-// ─── Auth (E8-T2) ─────────────────────────────────────────────────────────────
-
-/**
- * Authenticated user session stored in localStorage.
- *
- * Security note: access tokens stored in localStorage are readable by any
- * same-origin JS. For the static self-hosted model this is an accepted
- * tradeoff — same risk as localStorage budgets. Use scoped tokens (gist +
- * read:user only) and prefer short-lived tokens where available.
- */
-export interface AuthUser {
-  provider: 'github';
-  userId: string;
-  /** GitHub @username */
-  username: string;
-  displayName: string;
-  avatarUrl: string | null;
-  /** OAuth access token with gist + read:user scopes. */
-  token: string;
-  signedInAt: string; // ISO timestamp
-}
