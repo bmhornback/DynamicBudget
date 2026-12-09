@@ -42,9 +42,11 @@ describe('recommendations', () => {
   });
 
   it('flags low buffer when budget is tight but not over', () => {
-    // DEFAULT_INPUTS runs slightly over budget. Adding $700/month other income brings the
-    // buffer into the 0–249 range (verified to be ~$69/month), triggering low_buffer.
-    const inputs = { ...DEFAULT_INPUTS, otherMonthlyIncome: 700 };
+    // DEFAULT_INPUTS runs slightly over budget. Adding $900/month other income brings the
+    // buffer into the 0–249 range, triggering low_buffer. (The required amount increased
+    // in 2027 because the higher SS wage base of $192,300 adds ~$110/mo more payroll tax
+    // on the $190k DEFAULT salary compared to the 2026 $168,600 cap.)
+    const inputs = { ...DEFAULT_INPUTS, otherMonthlyIncome: 900 };
     const breakdown = calculateBudgetBreakdown(inputs);
     expect(breakdown.remainingMonthlyBuffer).toBeGreaterThanOrEqual(0);
     expect(breakdown.remainingMonthlyBuffer).toBeLessThan(250);

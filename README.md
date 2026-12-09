@@ -7,7 +7,7 @@ Take your overall salary, subtract taxes, ensure savings, and dynamically alloca
 ## Features
 
 ### Core Capabilities
-- 📊 **Real-world tax modeling** — 2026 Federal, state (all 50 US states + DC), payroll, and supplemental income taxation (bonus/ESPP/RSU) with bonus mode toggle (blended annual vs federal 22% lump-sum withholding)
+- 📊 **Real-world tax modeling** — 2027 Federal, state (all 50 US states + DC), payroll, and supplemental income taxation (bonus/ESPP/RSU) with bonus mode toggle (blended annual vs federal 22% lump-sum withholding)
 - 💳 **Retirement-aware tax planning** — Traditional vs. Roth IRA support, HSA modeling, and deduction-aware recommendations
 - 💰 **Comprehensive expense tracking** — Housing, utilities, transport, pets, food, health, lifestyle, and more (including separate dental, vision, and life insurance inputs)
 - 🎯 **Smart budget modes** — Auto-mode (AI recommendations) or manual mode for full control
@@ -77,7 +77,7 @@ Take your overall salary, subtract taxes, ensure savings, and dynamically alloca
 - ✅ Accounting connector framework added for provider-agnostic sync registry, category mapping, and sync status/error surfacing
 - ✅ Documentation refresh completed for MCP/Pages setup and remaining integration tasks
 - ✅ **Pro Forma Financial Engine (E14 — all 10 tasks complete):** 12-month forecast engine, actuals reconciliation, cash flow statements, net worth bridge, scenario impact comparator, ProFormaDashboard with sensitivity sliders + event editor + variance table, recommendation impact badges
-- 🌐 Support for 2027 tax year (once IRS publishes brackets)
+- ✅ **2027 Tax tables** — Federal brackets (Rev. Proc. 2026-35), 401(k) limit $25,500, IRA $7,500, HSA $4,500/$9,000, SS wage base $192,300
 
 ## Getting Started
 
@@ -207,7 +207,7 @@ Cloud sync and external integrations are planned behind a **backend adapter/prov
 All calculations and data are processed entirely in your browser. No data is sent to any server:
 - ✅ Budget calculations are 100% client-side
 - ✅ Spending history is saved to your browser's localStorage
-- ✅ Tax estimates use current 2026 rates (federal + all 50 US states + DC)
+- ✅ Tax estimates use 2027 federal rates (Rev. Proc. 2026-35) + all 50 US states + DC
 - ✅ You own all your data
 
 ### Multi-user segmentation and governance

@@ -11,27 +11,27 @@ import {
 describe('taxCalculations', () => {
   describe('federalIncomeTaxEstimate', () => {
     it('should calculate federal tax for single filer with no 401k', () => {
-      // Single filer earning $50,000 (2026 brackets)
-      // Taxable income: $50,000 - $16,100 (standard deduction) = $33,900
-      // Tax: $1,240 (10% on $0-12,400) + $2,580 (12% on $12,400-33,900) = $3,820
+      // Single filer earning $50,000 (2027 brackets)
+      // Taxable income: $50,000 - $16,600 (standard deduction) = $33,400
+      // Tax: $1,280 (10% on $0–$12,800) + $2,472 (12% on $12,800–$33,400) = $3,752
       const result = federalIncomeTaxEstimate(50000, 'single', 0);
-      expect(result).toBeCloseTo(3820, 0);
+      expect(result).toBeCloseTo(3752, 0);
     });
 
     it('should calculate federal tax for married filing jointly', () => {
-      // MFJ earning $100,000 (2026 brackets)
-      // Taxable: $100,000 - $32,200 = $67,800
-      // Tax: $2,480 (10% on $0-24,800) + $5,160 (12% on $24,800-67,800) = $7,640
+      // MFJ earning $100,000 (2027 brackets)
+      // Taxable: $100,000 - $33,200 = $66,800
+      // Tax: $2,560 (10% on $0–$25,600) + $4,944 (12% on $25,600–$66,800) = $7,504
       const result = federalIncomeTaxEstimate(100000, 'married_jointly', 0);
-      expect(result).toBeCloseTo(7640, 0);
+      expect(result).toBeCloseTo(7504, 0);
     });
 
     it('should calculate federal tax for head of household', () => {
-      // HOH earning $60,000 (2026 brackets)
-      // Taxable: $60,000 - $24,150 = $35,850
-      // Tax: $1,770 (10% on $0-17,700) + $2,178 (12% on $17,700-35,850) = $3,948
+      // HOH earning $60,000 (2027 brackets)
+      // Taxable: $60,000 - $24,925 = $35,075
+      // Tax: $1,825 (10% on $0–$18,250) + $2,019 (12% on $18,250–$35,075) = $3,844
       const result = federalIncomeTaxEstimate(60000, 'head_of_household', 0);
-      expect(result).toBeCloseTo(3948, 0);
+      expect(result).toBeCloseTo(3844, 0);
     });
 
     it('should account for 401k pre-tax deduction', () => {
@@ -112,23 +112,23 @@ describe('taxCalculations', () => {
     });
 
     it('should cap Social Security tax at wage base', () => {
-      // $250,000 gross
-      // SS: $168,600 * 0.062 = $10,453.20
-      // Medicare: $250,000 * 0.0145 = $3,625
-      // Additional Medicare: ($250,000 - $200,000) * 0.009 = $450
-      // Total: $14,528.20
+      // $250,000 gross (2027 — SS wage base $192,300)
+      // SS: $192,300 × 0.062 = $11,922.60
+      // Medicare: $250,000 × 0.0145 = $3,625
+      // Additional Medicare: ($250,000 − $200,000) × 0.009 = $450
+      // Total: $15,997.60
       const result = payrollTaxEstimate(250000, 'single');
-      expect(result).toBeCloseTo(14528.2, 0);
+      expect(result).toBeCloseTo(15997.6, 0);
     });
 
     it('should handle additional Medicare tax for married high earners', () => {
-      // MFJ at $300,000
-      // SS: $168,600 * 0.062 = $10,453.20
-      // Medicare: $300,000 * 0.0145 = $4,350
-      // Additional Medicare: ($300,000 - $250,000) * 0.009 = $450
-      // Total: $15,253.20
+      // MFJ at $300,000 (2027 — SS wage base $192,300)
+      // SS: $192,300 × 0.062 = $11,922.60
+      // Medicare: $300,000 × 0.0145 = $4,350
+      // Additional Medicare (MFJ threshold $250k): ($300,000 − $250,000) × 0.009 = $450
+      // Total: $16,722.60
       const result = payrollTaxEstimate(300000, 'married_jointly');
-      expect(result).toBeCloseTo(15253.2, 0);
+      expect(result).toBeCloseTo(16722.6, 0);
     });
 
     it('should have higher additional Medicare threshold for MFJ', () => {
@@ -154,7 +154,7 @@ describe('taxCalculations', () => {
     });
 
     it('should cap percentage-based contribution at annual limit', () => {
-      // 20% of $200,000 = $40,000, but capped at $24,500
+      // 20% of $200,000 = $40,000, but capped at $25,500 (2027 limit)
       const result = calculateRetirementContribution(200000, 20, false, 3);
       expect(result.annual401k).toBe(ANNUAL_401K_LIMIT);
       expect(result.isMaxing401k).toBe(true);
@@ -212,17 +212,17 @@ describe('taxCalculations', () => {
     });
 
     it('should calculate 401k catch-up contribution for age 50+', () => {
-      // Age 50+: eligible for $7,500 catch-up when maxing out
+      // Age 50+: eligible for $8,500 catch-up (2027) when maxing out
       const resultAge50 = calculateRetirementContribution(100000, 10, true, 3, 100, 50);
-      expect(resultAge50.annual401k).toBe(32000); // Standard limit (24500) + catch-up (7500)
-      expect(resultAge50.annual401kCatchUp).toBe(7500); // Catch-up tracked separately
-      expect(resultAge50.monthly401kCatchUp).toBeCloseTo(625, 0);
+      expect(resultAge50.annual401k).toBe(34000); // Standard limit ($25,500) + catch-up ($8,500)
+      expect(resultAge50.annual401kCatchUp).toBe(8500); // Catch-up tracked separately
+      expect(resultAge50.monthly401kCatchUp).toBeCloseTo(708.33, 0);
     });
 
     it('should not include 401k catch-up for age <50', () => {
       // Age 49: no catch-up
       const resultAge49 = calculateRetirementContribution(100000, 10, true, 3, 100, 49);
-      expect(resultAge49.annual401k).toBe(24500); // Only standard limit
+      expect(resultAge49.annual401k).toBe(25500); // Only standard limit
       expect(resultAge49.annual401kCatchUp).toBe(0);
     });
 
