@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
-import type { BudgetInputs, NamedBudget, RebalanceStrategy, SurplusAllocation, RebalanceResult, SpendingHistory, IncomeHistory } from '@/types/budget';
+import type { BudgetInputs, NamedBudget, RebalanceStrategy, SurplusAllocation, RebalanceResult, SpendingHistory, IncomeHistory, AuthUser } from '@/types/budget';
 import { DEFAULT_INPUTS, SCENARIO_PRESETS, applyScenarioPreset } from '@/lib/defaultScenarios';
 import { calculateBudgetBreakdown } from '@/lib/budgetCalculations';
 import { calculateBudgetHealthScore } from '@/lib/budgetHealthScore';
@@ -43,7 +43,10 @@ import OnboardingCard from '@/components/OnboardingCard';
 import { DarkModeToggle } from '@/components/ThemeProvider';
 import ExportImport from '@/components/ExportImport';
 import FeedbackWidget from '@/components/FeedbackWidget';
+import UserMenu from '@/components/UserMenu';
+import SignInCard from '@/components/SignInCard';
 import { trackAnalyticsEvent } from '@/lib/analytics';
+import { loadAuthUser } from '@/lib/storage';
 
 // ─── Module-level constants ───────────────────────────────────────────────────
 // Savings fields that should be locked/unlocked when toggling percentage mode
@@ -115,6 +118,12 @@ export default function DynamicBudgetPage() {
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   // Track client-side hydration so we can show the skeleton during SSR/initial paint
   const [isMounted, setIsMounted] = useState(false);
+  // Auth state
+  const [authUser, setAuthUser] = useState<AuthUser | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return loadAuthUser();
+  });
+  const [showSignIn, setShowSignIn] = useState(false);
   const previousSavingsFieldLocks = useRef<Record<string, boolean>>({});
   const printTriggered = useRef(false);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
@@ -499,6 +508,12 @@ export default function DynamicBudgetPage() {
 
             <FeedbackWidget currentInputs={inputs} />
 
+            <UserMenu
+              user={authUser}
+              onSignOut={() => setAuthUser(null)}
+              onShowSignIn={() => setShowSignIn(true)}
+            />
+
             <DarkModeToggle />
 
             <button
@@ -660,6 +675,14 @@ export default function DynamicBudgetPage() {
                   data-print-hidden="true"
                 >
                   <div className="sticky top-20 space-y-4 max-h-[calc(100vh-6rem)] overflow-y-auto pr-1">
+                    {/* Sign-in panel — collapsed by default, shown when triggered */}
+                    {(showSignIn || authUser) && (
+                      <SignInCard
+                        currentUser={authUser}
+                        onSignIn={(user) => { setAuthUser(user); setShowSignIn(false); }}
+                        onSignOut={() => setAuthUser(null)}
+                      />
+                    )}
                     <RebalanceControls
                       inputs={inputs}
                       rebalanceResult={rebalanceResult}

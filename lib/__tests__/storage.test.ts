@@ -1,17 +1,20 @@
 import { DEFAULT_INPUTS } from '../defaultScenarios';
 import { calculateBudgetBreakdown } from '../budgetCalculations';
 import {
+  clearAuthUser,
   clearProFormaState,
   createShareableBudgetUrl,
   decodeBudgetInputsFromShare,
   encodeBudgetInputsForShare,
   exportBudgetQuickSummary,
   exportForecastAsCSV,
+  loadAuthUser,
   loadBudgetInputs,
   loadBudgetInputsFromShareUrl,
   loadCustomPresets,
   loadNamedBudgets,
   loadProFormaState,
+  saveAuthUser,
   saveBudgetInputs,
   saveCustomPreset,
   saveNamedBudget,
@@ -19,6 +22,7 @@ import {
   SHARE_PAYLOAD_VERSION,
 } from '../storage';
 import { Buffer as NodeBuffer } from 'node:buffer';
+import type { AuthUser } from '@/types/budget';
 
 describe('shareable budget URL helpers', () => {
   beforeEach(() => {
@@ -341,5 +345,76 @@ describe('exportForecastAsCSV', () => {
     expect(lines[3]).toContain("\"'-1000.00\"");
     expect(lines[3]).toContain("\"'-1300.00\"");
     expect(lines[3]).toContain("\"'-300.00\"");
+  });
+});
+
+// ─── Auth User Persistence ────────────────────────────────────────────────────
+
+describe('auth user persistence', () => {
+  const mockUser: AuthUser = {
+    provider: 'github',
+    userId: '12345',
+    username: 'testuser',
+    displayName: 'Test User',
+    avatarUrl: 'https://github.com/testuser.png',
+    token: 'ghp_test_token',
+    signedInAt: '2026-12-09T00:00:00.000Z',
+  };
+
+  beforeEach(() => {
+    let store: Record<string, string> = {};
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: {
+        getItem: (k: string) => store[k] ?? null,
+        setItem: (k: string, v: string) => { store[k] = v; },
+        removeItem: (k: string) => { delete store[k]; },
+        clear: () => { store = {}; },
+      },
+    });
+  });
+
+  it('returns null when no user is stored', () => {
+    expect(loadAuthUser()).toBeNull();
+  });
+
+  it('round-trips all user fields', () => {
+    saveAuthUser(mockUser);
+    const loaded = loadAuthUser();
+    expect(loaded).not.toBeNull();
+    expect(loaded!.username).toBe('testuser');
+    expect(loaded!.userId).toBe('12345');
+    expect(loaded!.token).toBe('ghp_test_token');
+    expect(loaded!.provider).toBe('github');
+  });
+
+  it('clearAuthUser removes the stored user', () => {
+    saveAuthUser(mockUser);
+    clearAuthUser();
+    expect(loadAuthUser()).toBeNull();
+  });
+
+  it('returns null for a corrupt payload', () => {
+    globalThis.localStorage.setItem('dynamicbudget_auth_user', '{bad json}');
+    expect(loadAuthUser()).toBeNull();
+  });
+
+  it('returns null when required fields are missing', () => {
+    globalThis.localStorage.setItem(
+      'dynamicbudget_auth_user',
+      JSON.stringify({ provider: 'github', userId: '1' }) // missing username/displayName/token/signedInAt
+    );
+    expect(loadAuthUser()).toBeNull();
+  });
+
+  it('returns null for unsupported provider values', () => {
+    globalThis.localStorage.setItem(
+      'dynamicbudget_auth_user',
+      JSON.stringify({
+        ...mockUser,
+        provider: 'gitlab',
+      })
+    );
+    expect(loadAuthUser()).toBeNull();
   });
 });
