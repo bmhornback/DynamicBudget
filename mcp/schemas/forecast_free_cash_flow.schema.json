@@ -168,8 +168,8 @@
         "type": "object",
         "properties": {
           "monthly_income":   { "type": "number", "description": "Net monthly income at current salary and tax settings." },
-          "monthly_expenses": { "type": "number", "description": "Total monthly expenses at current budget levels." },
-          "monthly_fcf":      { "type": "number", "description": "Free cash flow = income − expenses at current levels." }
+          "monthly_expenses": { "type": "number", "description": "Total monthly allocated outflows at current budget levels (expenses + savings/investments + debt allocations)." },
+          "monthly_fcf":      { "type": "number", "description": "Free cash flow = income − total allocated outflows at current levels." }
         }
       },
       "forecast": {

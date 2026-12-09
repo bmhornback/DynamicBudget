@@ -246,7 +246,7 @@ Each scenario object accepts the same optional fields as `calculate_monthly_budg
 
 ### forecast_free_cash_flow
 
-**Purpose:** Projects monthly free cash flow (net income minus all expenses) over a rolling horizon of 1–36 months. Powered by the E14 pro forma engine (`lib/proForma.ts`). Useful for modeling raises, inflation, bonuses, or large one-time purchases.
+**Purpose:** Projects monthly free cash flow (net income minus total allocated outflows, including expenses, savings/investments, and debt allocations) over a rolling horizon of 1–36 months. Powered by the E14 pro forma engine (`lib/proForma.ts`). Useful for modeling raises, inflation, bonuses, or large one-time purchases.
 
 **Required:** `salary`, `state`
 
@@ -280,8 +280,8 @@ Each scenario object accepts the same optional fields as `calculate_monthly_budg
 | `anchor_month` | string | YYYY-MM starting month |
 | `forecast_months` | integer | Total months in the forecast |
 | `baseline.monthly_income` | number | Net monthly income at current settings |
-| `baseline.monthly_expenses` | number | Total monthly expenses at current settings |
-| `baseline.monthly_fcf` | number | Free cash flow = income − expenses |
+| `baseline.monthly_expenses` | number | Total monthly allocated outflows at current settings (expenses + savings/investments + debt allocations) |
+| `baseline.monthly_fcf` | number | Free cash flow = income − total allocated outflows |
 | `forecast` | array | Month-by-month rows (see below) |
 | `summary.total_projected_fcf` | number | Sum of all projected monthly FCFs |
 | `summary.ending_run_rate` | number | Projected FCF in the final month |

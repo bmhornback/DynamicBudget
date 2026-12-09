@@ -241,7 +241,7 @@ server.tool(
 
 server.tool(
   'forecast_free_cash_flow',
-  'Generates a rolling pro forma forecast of monthly free cash flow (net income minus all expenses) for up to 36 months. Supports annual income and expense growth rates (raises, inflation) and one-time events (bonuses, large purchases). Returns month-by-month projections and an impact summary.',
+  'Generates a rolling pro forma forecast of monthly free cash flow (net income minus total allocated outflows, including expenses, savings/investments, and debt allocations) for up to 36 months. Supports annual income and expense growth rates (raises, inflation) and one-time events (bonuses, large purchases). Returns month-by-month projections and an impact summary.',
   {
     salary: z.number().min(1).max(10_000_000),
     state: stateEnum,

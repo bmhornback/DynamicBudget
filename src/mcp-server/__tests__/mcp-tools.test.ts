@@ -453,9 +453,8 @@ describe('forecast_free_cash_flow', () => {
       expenses: { rent: 4_000, groceries: 1_200 },
       anchor_month: '2026-01',
     });
-    if (result.summary.deficit_months > 0) {
-      expect(result.summary.projected_runway_months).toBeGreaterThanOrEqual(0);
-    }
+    expect(result.summary.deficit_months).toBeGreaterThan(0);
+    expect(result.summary.projected_runway_months).toBe(0);
   });
 
   it('summary ending_run_rate matches last forecast month FCF', () => {

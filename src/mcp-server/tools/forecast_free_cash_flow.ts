@@ -106,7 +106,7 @@ export function forecastFreeCashFlow(
     inputs,
     {
       forecastMonths: forecast_months,
-      anchorMonth: anchor_month,
+      anchorMonth: resolvedAnchor,
       annualIncomeGrowthRate: annual_income_growth_rate,
       annualExpenseGrowthRate: annual_expense_growth_rate,
       oneTimeEvents: mcpEvents,
