@@ -223,10 +223,10 @@ describe('calculate_retirement_savings', () => {
 
   it('flags traditional IRA phase-out warning near the threshold', () => {
     const result = calculateRetirementSavings({
-      salary: 82_000, // within $77k–$87k single phase-out
+      salary: 88_000, // within $83k–$93k single phase-out range (2027)
       age: 35,
       years_to_retirement: 30,
-      ira_contribution: 7_000,
+      ira_contribution: 7_500,
       ira_type: 'traditional',
     });
     expect(result.traditional_ira_phase_out_warning).toBe(true);

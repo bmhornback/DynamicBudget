@@ -106,7 +106,7 @@
 - Accessibility polish is improved but not complete — keyboard and ARIA baselines are stronger now, but contrast audits and dedicated screen-reader validation are still desirable.
 - Multi-scenario comparison now supports saved budgets, but richer compare workflows (more than 2 alternates, grouping, notes filtering) are still future work.
 - Growth/discovery foundations are now in place, but a dedicated landing page and deeper educational content are still future work.
-- 2027 tax brackets not yet published by IRS (typically available late 2026).
+- 2027 Federal tax tables now shipped (Rev. Proc. 2026-35): brackets, standard deductions, 401(k) $25,500, IRA $7,500, HSA $4,500/$9,000, SS wage base $192,300. Also corrected stale 2024 constants for IRA catch-up, HSA, and SS wage base that had not been updated with 2026 IRS publications.
 - County/local taxes and some state surtaxes are simplified or excluded for brevity (e.g., Maryland county taxes, California surtax on income >$1M fully modeled but county taxes omitted).
 
 ---
@@ -964,7 +964,7 @@ States to add (in priority order based on population and no-income-tax interest)
 | ID | Description | Severity | Status | Epic Ref |
 |---|---|---|---|---|
 | TD-1 | `budgetHealthScore.ts` casts `BudgetBreakdown` to access `inputs` fields | Medium | ✅ Resolved | E1-T8 |
-| TD-2 | Tax year constants updated to 2026 (401k limit, IRA limit, and brackets refreshed per IRS 2026 adjustments) | High | ✅ Resolved (2026) | E3-T6 |
+| TD-2 | Tax year constants — updated to 2027 (Rev. Proc. 2026-35): all federal brackets, standard deductions, 401k $25,500, IRA $7,500, HSA $4,500/$9,000, SS wage base $192,300; also corrected stale 2024 constants (IRA catch-up, HSA, SS wage base) | High | ✅ Resolved (2027) | E3-T6 |
 | TD-3 | Scenario preset matching in `page.tsx` uses fragile field-comparison | Low | ✅ Resolved | E2-T4 |
 | TD-4 | No error boundaries — uncaught calculation error crashes the UI | High | ✅ Resolved | E1-T9 |
 | TD-5 | No tests — any refactor carries risk | Critical | ✅ Resolved (259 tests) | E1 |

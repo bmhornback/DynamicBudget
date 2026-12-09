@@ -3,17 +3,26 @@
  * These are simplified estimates, NOT exact tax filing calculations.
  * Clearly labeled as estimates throughout the UI.
  *
- * ⚠️ Tax Year: 2026
- * Last Updated: September 11, 2026
+ * ⚠️ Tax Year: 2027
+ * Last Updated: December 8, 2026
  * Sources:
- * - Federal: IRS 2026 tax inflation adjustments (https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026)
- * - States: Individual state tax authority publications for 2026
+ * - Federal brackets & standard deductions: IRS Rev. Proc. 2026-35 (Nov 2026)
+ *   https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2027-taxpayers-continue-to-benefit-from-the-working-families-tax-cuts
+ * - 401(k)/IRA limits: IRS IR-2026-136 (Nov 12, 2026)
+ *   https://www.irs.gov/newsroom/401k-limit-increases-to-25500-for-2027-ira-limit-remains-7500
+ * - HSA limits: IRS Rev. Proc. 2026-19 (HSA limits for 2027)
+ * - SS wage base: Social Security Administration 2027 announcement ($192,300)
+ * - States: Individual state tax authority publications for 2026/2027
  *
  * IMPORTANT: When updating tax tables, remember to also update:
- * - ANNUAL_401K_LIMIT (currently $24,500 for 2026; was $23,500 in 2025, $23,000 in 2024)
- * - ANNUAL_IRA_LIMIT (currently $7,000 for 2026; was $7,000 in 2024-2025, increased from $6,500 in 2023)
- * - ANNUAL_HSA_LIMIT_SELF (currently $4,150 for 2026)
- * - ANNUAL_HSA_LIMIT_FAMILY (currently $8,300 for 2026)
+ * - ANNUAL_401K_LIMIT (2027: $25,500; 2026: $24,500; 2025: $23,500; 2024: $23,000)
+ * - ANNUAL_401K_CATCHUP_LIMIT (2027: $8,500; 2026: $7,500)
+ * - ANNUAL_IRA_LIMIT (2027: $7,500; 2026: $7,500; 2024–2025: $7,000; 2023: $6,500)
+ * - ANNUAL_IRA_CATCHUP_LIMIT (2027: $1,100; 2026: $1,100; prior: $1,000)
+ * - ANNUAL_HSA_LIMIT_SELF (2027: $4,500; 2026: $4,400; 2025: $4,300; 2024: $4,150)
+ * - ANNUAL_HSA_LIMIT_FAMILY (2027: $9,000; 2026: $8,800; 2025: $8,550; 2024: $8,300)
+ * - SS_WAGE_BASE (2027: $192,300; 2026: $184,500; 2025: $176,100; 2024: $168,600)
+ * - TRADITIONAL_IRA_PHASEOUT_* ranges (covered-by-workplace-plan deductibility)
  * - All test expectations in lib/__tests__/taxCalculations.test.ts
  *
  * ── Public API (TD-9 / Epic 10) ──────────────────────────────────────────
@@ -30,9 +39,10 @@
 
 import type { BonusTaxMode, FilingStatus, StateOfResidence } from '@/types/budget';
 
-// ─── Federal Income Tax (2026 brackets) ────────────────────────────────────
-// Updated per IRS 2026 inflation adjustments
-// Source: https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026
+// ─── Federal Income Tax (2027 brackets) ────────────────────────────────────
+// Source: IRS Rev. Proc. 2026-35 (November 2026)
+// https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2027-taxpayers-continue-to-benefit-from-the-working-families-tax-cuts
+// Thresholds rose ~3.24% from 2026.
 
 interface TaxBracket {
   rate: number;
@@ -41,38 +51,38 @@ interface TaxBracket {
 
 const FEDERAL_BRACKETS: Record<FilingStatus, TaxBracket[]> = {
   single: [
-    { rate: 0.10, upTo: 12400 },
-    { rate: 0.12, upTo: 50400 },
-    { rate: 0.22, upTo: 105700 },
-    { rate: 0.24, upTo: 201775 },
-    { rate: 0.32, upTo: 256225 },
-    { rate: 0.35, upTo: 640600 },
+    { rate: 0.10, upTo: 12800 },
+    { rate: 0.12, upTo: 52025 },
+    { rate: 0.22, upTo: 109125 },
+    { rate: 0.24, upTo: 208325 },
+    { rate: 0.32, upTo: 264550 },
+    { rate: 0.35, upTo: 661375 },
     { rate: 0.37, upTo: Infinity },
   ],
   married_jointly: [
-    { rate: 0.10, upTo: 24800 },
-    { rate: 0.12, upTo: 100800 },
-    { rate: 0.22, upTo: 211400 },
-    { rate: 0.24, upTo: 403550 },
-    { rate: 0.32, upTo: 512450 },
-    { rate: 0.35, upTo: 768700 },
+    { rate: 0.10, upTo: 25600 },
+    { rate: 0.12, upTo: 104050 },
+    { rate: 0.22, upTo: 218250 },
+    { rate: 0.24, upTo: 416650 },
+    { rate: 0.32, upTo: 529100 },
+    { rate: 0.35, upTo: 793650 },
     { rate: 0.37, upTo: Infinity },
   ],
   head_of_household: [
-    { rate: 0.10, upTo: 17700 },
-    { rate: 0.12, upTo: 67450 },
-    { rate: 0.22, upTo: 105700 },
-    { rate: 0.24, upTo: 201750 },
-    { rate: 0.32, upTo: 256200 },
-    { rate: 0.35, upTo: 640600 },
+    { rate: 0.10, upTo: 18250 },
+    { rate: 0.12, upTo: 69650 },
+    { rate: 0.22, upTo: 109100 },
+    { rate: 0.24, upTo: 208325 },
+    { rate: 0.32, upTo: 264550 },
+    { rate: 0.35, upTo: 661375 },
     { rate: 0.37, upTo: Infinity },
   ],
 };
 
 const STANDARD_DEDUCTION: Record<FilingStatus, number> = {
-  single: 16100,
-  married_jointly: 32200,
-  head_of_household: 24150,
+  single: 16600,
+  married_jointly: 33200,
+  head_of_household: 24925,
 };
 
 /**
@@ -133,6 +143,7 @@ function applyBrackets(taxableIncome: number, brackets: TaxBracket[]): number {
 // State income tax tables (2026 estimates).
 // County/local taxes, most state standard deductions, and special surtaxes are
 // excluded for brevity. HOH filers use single brackets unless otherwise noted.
+// Note: state tables will be refreshed to 2027 values as state authorities publish them.
 // No-income-tax states: AK, FL, NV, NH, SD, TN, TX, WA, WY.
 // Updated per state tax authority 2026 rates and inflation adjustments.
 const STATE_TAX_CONFIG: Record<Exclude<StateOfResidence, 'no_state_tax'>, StateTaxConfig> = {
@@ -638,8 +649,8 @@ export function stateIncomeTaxEstimate(
 
 // ─── Payroll Taxes ──────────────────────────────────────────────────────────
 
-/** Social Security wage base (2024) */
-const SS_WAGE_BASE = 168600;
+/** Social Security wage base (2027 — up from $184,500 in 2026, $176,100 in 2025) */
+const SS_WAGE_BASE = 192300;
 const SS_RATE = 0.062;
 const MEDICARE_RATE = 0.0145;
 /** Additional Medicare tax on earnings over $200k (single) */
@@ -672,37 +683,37 @@ export function payrollTaxEstimate(
 
 // ─── Retirement Contribution ────────────────────────────────────────────────
 
-/** 2026 401(k) employee contribution limit */
-export const ANNUAL_401K_LIMIT = 24500;
-/** 2026 401(k) catch-up contribution limit (age 50+) */
-export const ANNUAL_401K_CATCHUP_LIMIT = 7500;
-/** 2026 IRA contribution limit */
-export const ANNUAL_IRA_LIMIT = 7000;
-/** 2026 IRA catch-up contribution limit (age 50+) */
-export const ANNUAL_IRA_CATCHUP_LIMIT = 1000;
-/** 2026 HSA contribution limit - individual coverage */
-export const ANNUAL_HSA_LIMIT_SELF = 4150;
-/** 2026 HSA contribution limit - family coverage */
-export const ANNUAL_HSA_LIMIT_FAMILY = 8300;
+/** 2027 401(k) employee contribution limit (up from $24,500 in 2026) */
+export const ANNUAL_401K_LIMIT = 25500;
+/** 2027 401(k) catch-up contribution limit for age 50+ (up from $7,500 in 2026) */
+export const ANNUAL_401K_CATCHUP_LIMIT = 8500;
+/** 2027 IRA contribution limit (unchanged from 2026; was $7,000 in 2024–2025) */
+export const ANNUAL_IRA_LIMIT = 7500;
+/** 2027 IRA catch-up contribution limit for age 50+ (unchanged from 2026; was $1,000 in 2024–2025) */
+export const ANNUAL_IRA_CATCHUP_LIMIT = 1100;
+/** 2027 HSA contribution limit — self-only coverage (up from $4,400 in 2026) */
+export const ANNUAL_HSA_LIMIT_SELF = 4500;
+/** 2027 HSA contribution limit — family coverage (up from $8,800 in 2026) */
+export const ANNUAL_HSA_LIMIT_FAMILY = 9000;
 
-/** Traditional IRA income phase-out ranges (2026) - simplified for single filers */
-export const TRADITIONAL_IRA_PHASEOUT_SINGLE_START = 77000;
-export const TRADITIONAL_IRA_PHASEOUT_SINGLE_END = 87000;
-/** Traditional IRA income phase-out ranges (2026) - simplified for MFJ */
-export const TRADITIONAL_IRA_PHASEOUT_MFJ_START = 123000;
-export const TRADITIONAL_IRA_PHASEOUT_MFJ_END = 143000;
+/** Traditional IRA deduction phase-out for single filers covered by a workplace plan (2027) */
+export const TRADITIONAL_IRA_PHASEOUT_SINGLE_START = 83000;
+export const TRADITIONAL_IRA_PHASEOUT_SINGLE_END = 93000;
+/** Traditional IRA deduction phase-out for MFJ, contributor covered by a workplace plan (2027) */
+export const TRADITIONAL_IRA_PHASEOUT_MFJ_START = 133000;
+export const TRADITIONAL_IRA_PHASEOUT_MFJ_END = 153000;
 
 /**
- * Get age-adjusted 401k contribution limit
- * Standard: $24,500; with catch-up (age 50+): $32,000
+ * Get age-adjusted 401k contribution limit.
+ * 2027: $25,500 base; $34,000 with catch-up (age 50+)
  */
 export function get401kLimit(userAge: number): number {
   return ANNUAL_401K_LIMIT + (userAge >= 50 ? ANNUAL_401K_CATCHUP_LIMIT : 0);
 }
 
 /**
- * Get age-adjusted IRA contribution limit
- * Standard: $7,000; with catch-up (age 50+): $8,000
+ * Get age-adjusted IRA contribution limit.
+ * 2027: $7,500 base; $8,600 with catch-up (age 50+)
  */
 export function getIRALimit(userAge: number): number {
   return ANNUAL_IRA_LIMIT + (userAge >= 50 ? ANNUAL_IRA_CATCHUP_LIMIT : 0);
