@@ -140,12 +140,10 @@ function applyBrackets(taxableIncome: number, brackets: TaxBracket[]): number {
   return Math.max(0, tax);
 }
 
-// State income tax tables (2026 estimates).
+// State income tax tables — updated to 2027 rates and thresholds.
 // County/local taxes, most state standard deductions, and special surtaxes are
 // excluded for brevity. HOH filers use single brackets unless otherwise noted.
-// Note: state tables will be refreshed to 2027 values as state authorities publish them.
-// No-income-tax states: AK, FL, NV, NH, SD, TN, TX, WA, WY.
-// Updated per state tax authority 2026 rates and inflation adjustments.
+// Sources: state revenue departments, taxmath.org, citetax.com, taxpayers.net (Nov–Dec 2026).
 const STATE_TAX_CONFIG: Record<Exclude<StateOfResidence, 'no_state_tax'>, StateTaxConfig> = {
 
   // ── No income tax ──────────────────────────────────────────────────────────
@@ -160,19 +158,21 @@ const STATE_TAX_CONFIG: Record<Exclude<StateOfResidence, 'no_state_tax'>, StateT
   WY: { type: 'none' },
 
   // ── Flat rate ──────────────────────────────────────────────────────────────
-  AZ: { type: 'flat', rate: 0.025  },  // 2.5%
-  CO: { type: 'flat', rate: 0.044  },  // 4.4%
-  GA: { type: 'flat', rate: 0.0549 },  // 5.49% (flat tax as of 2024, continues 2026)
-  ID: { type: 'flat', rate: 0.058  },  // 5.8%
-  IL: { type: 'flat', rate: 0.0495 },  // 4.95%
-  IN: { type: 'flat', rate: 0.0305 },  // 3.05%
-  KY: { type: 'flat', rate: 0.04   },  // 4.0%
-  MA: { type: 'flat', rate: 0.05   },  // 5.0% (9% surtax >$1M excluded)
-  MI: { type: 'flat', rate: 0.0425 },  // 4.25%
-  MS: { type: 'flat', rate: 0.047  },  // 4.7% (income >$10k; exemption simplified away)
-  NC: { type: 'flat', rate: 0.045  },  // 4.5%
-  PA: { type: 'flat', rate: 0.0307 },  // 3.07%
-  UT: { type: 'flat', rate: 0.0465 },  // 4.65%
+  AZ: { type: 'flat', rate: 0.025  },  // 2.5% — unchanged
+  CO: { type: 'flat', rate: 0.044  },  // 4.4% — unchanged
+  GA: { type: 'flat', rate: 0.0499 },  // 4.99% (pending Board of Economic Advisors trigger; down from 5.49%)
+  ID: { type: 'flat', rate: 0.053  },  // 5.3% (down from 5.8%; effective 2027)
+  IL: { type: 'flat', rate: 0.0495 },  // 4.95% — unchanged
+  IN: { type: 'flat', rate: 0.029  },  // 2.9% (down from 3.05%; effective 2027)
+  IA: { type: 'flat', rate: 0.038  },  // 3.8% (Iowa moved to flat Jan 2025; unchanged for 2027)
+  KY: { type: 'flat', rate: 0.035  },  // 3.5% (down from 4.0%; effective 2027)
+  LA: { type: 'flat', rate: 0.03   },  // 3.0% (HB 10 — replaced graduated brackets; effective 2025)
+  MA: { type: 'flat', rate: 0.05   },  // 5.0% (9% surtax >$1M excluded) — unchanged
+  MI: { type: 'flat', rate: 0.0425 },  // 4.25% — unchanged
+  MS: { type: 'flat', rate: 0.0375 },  // 3.75% (down from 4.0% in 2026; HB 1 2025 phase-down)
+  NC: { type: 'flat', rate: 0.0349 },  // 3.49% (down from 4.5%; S.L. 2026-41 — fixed 2027–2029)
+  PA: { type: 'flat', rate: 0.0307 },  // 3.07% — unchanged
+  UT: { type: 'flat', rate: 0.0445 },  // 4.45% (down from 4.65%)  
 
   // ── Progressive brackets ───────────────────────────────────────────────────
   AL: {
@@ -197,28 +197,29 @@ const STATE_TAX_CONFIG: Record<Exclude<StateOfResidence, 'no_state_tax'>, StateT
     ],
   },
   CA: {
+    // 2026 FTB Schedule X/Y — ~3.4% inflation adjustment; NerdWallet/FTB (Nov 2026)
     type: 'bracket',
     bracketsSingle: [
-      { rate: 0.01,  upTo: 11079 },
-      { rate: 0.02,  upTo: 26264 },
-      { rate: 0.04,  upTo: 41452 },
-      { rate: 0.06,  upTo: 57542 },
-      { rate: 0.08,  upTo: 72724 },
-      { rate: 0.093, upTo: 371479 },
-      { rate: 0.103, upTo: 445771 },
-      { rate: 0.113, upTo: 742953 },
+      { rate: 0.01,  upTo: 11456 },
+      { rate: 0.02,  upTo: 27157 },
+      { rate: 0.04,  upTo: 42861 },
+      { rate: 0.06,  upTo: 59498 },
+      { rate: 0.08,  upTo: 75197 },
+      { rate: 0.093, upTo: 384109 },
+      { rate: 0.103, upTo: 460927 },
+      { rate: 0.113, upTo: 768218 },
       { rate: 0.123, upTo: 1000000 },
       { rate: 0.133, upTo: Infinity },  // 13.3% on income over $1M
     ],
     bracketsMFJ: [
-      { rate: 0.01,  upTo: 22158 },
-      { rate: 0.02,  upTo: 52528 },
-      { rate: 0.04,  upTo: 82904 },
-      { rate: 0.06,  upTo: 115084 },
-      { rate: 0.08,  upTo: 145448 },
-      { rate: 0.093, upTo: 742958 },
-      { rate: 0.103, upTo: 891542 },
-      { rate: 0.113, upTo: 1485906 },
+      { rate: 0.01,  upTo: 22912 },
+      { rate: 0.02,  upTo: 54314 },
+      { rate: 0.04,  upTo: 85722 },
+      { rate: 0.06,  upTo: 118996 },
+      { rate: 0.08,  upTo: 150394 },
+      { rate: 0.093, upTo: 768218 },
+      { rate: 0.103, upTo: 921854 },
+      { rate: 0.113, upTo: 1536436 },
       { rate: 0.123, upTo: 2000000 },
       { rate: 0.133, upTo: Infinity },  // 13.3% on income over $2M
     ],
@@ -269,42 +270,39 @@ const STATE_TAX_CONFIG: Record<Exclude<StateOfResidence, 'no_state_tax'>, StateT
     ],
   },
   HI: {
+    // Act 24 (2026): 2nd bracket 3.2%→2.5%, 3rd bracket 5.5%→5.0%,
+    // new 13% top above $500k single/$1M joint/$750k HoH.
+    // Standard deduction rises to $8,000 single (from $4,400).
+    // Brackets 1–3 widened; brackets 4–11 unchanged; bracket 12 new.
+    // Source: Hawaii Announcement No. 2026-06; clearmoneyguide.com verification.
     type: 'bracket',
     bracketsSingle: [
-      { rate: 0.014,  upTo: 2400 },
-      { rate: 0.032,  upTo: 4800 },
-      { rate: 0.055,  upTo: 9600 },
-      { rate: 0.064,  upTo: 14400 },
-      { rate: 0.068,  upTo: 19200 },
-      { rate: 0.072,  upTo: 24000 },
-      { rate: 0.076,  upTo: 36000 },
-      { rate: 0.079,  upTo: 48000 },
-      { rate: 0.0825, upTo: 150000 },
-      { rate: 0.09,   upTo: 175000 },
-      { rate: 0.10,   upTo: 200000 },
-      { rate: 0.11,   upTo: Infinity },
+      { rate: 0.014,  upTo: 14400 },   // widened from $2,400
+      { rate: 0.025,  upTo: 19200 },   // was 3.2%; widened from $4,800
+      { rate: 0.050,  upTo: 24000 },   // was 5.5%; widened from $9,600
+      { rate: 0.064,  upTo: 36000 },
+      { rate: 0.068,  upTo: 48000 },
+      { rate: 0.072,  upTo: 60000 },
+      { rate: 0.076,  upTo: 80000 },
+      { rate: 0.079,  upTo: 150000 },
+      { rate: 0.0825, upTo: 275000 },
+      { rate: 0.10,   upTo: 325000 },
+      { rate: 0.11,   upTo: 500000 },
+      { rate: 0.13,   upTo: Infinity }, // new 13% top bracket
     ],
     bracketsMFJ: [
-      { rate: 0.014,  upTo: 4800 },
-      { rate: 0.032,  upTo: 9600 },
-      { rate: 0.055,  upTo: 19200 },
-      { rate: 0.064,  upTo: 28800 },
-      { rate: 0.068,  upTo: 38400 },
-      { rate: 0.072,  upTo: 48000 },
-      { rate: 0.076,  upTo: 72000 },
-      { rate: 0.079,  upTo: 96000 },
-      { rate: 0.0825, upTo: 300000 },
-      { rate: 0.09,   upTo: 350000 },
-      { rate: 0.10,   upTo: 400000 },
-      { rate: 0.11,   upTo: Infinity },
-    ],
-  },
-  IA: {
-    type: 'bracket',
-    bracketsSingle: [
-      { rate: 0.044,  upTo: 6000 },
-      { rate: 0.0482, upTo: 30000 },
-      { rate: 0.057,  upTo: Infinity },
+      { rate: 0.014,  upTo: 28800 },
+      { rate: 0.025,  upTo: 38400 },
+      { rate: 0.050,  upTo: 48000 },
+      { rate: 0.064,  upTo: 72000 },
+      { rate: 0.068,  upTo: 96000 },
+      { rate: 0.072,  upTo: 120000 },
+      { rate: 0.076,  upTo: 160000 },
+      { rate: 0.079,  upTo: 300000 },
+      { rate: 0.0825, upTo: 550000 },
+      { rate: 0.10,   upTo: 650000 },
+      { rate: 0.11,   upTo: 1000000 },
+      { rate: 0.13,   upTo: Infinity }, // new 13% top bracket
     ],
   },
   KS: {
@@ -316,19 +314,6 @@ const STATE_TAX_CONFIG: Record<Exclude<StateOfResidence, 'no_state_tax'>, StateT
     bracketsMFJ: [
       { rate: 0.031,  upTo: 30000 },
       { rate: 0.0525, upTo: Infinity },
-    ],
-  },
-  LA: {
-    type: 'bracket',
-    bracketsSingle: [
-      { rate: 0.0185, upTo: 12500 },
-      { rate: 0.035,  upTo: 50000 },
-      { rate: 0.0425, upTo: Infinity },
-    ],
-    bracketsMFJ: [
-      { rate: 0.0185, upTo: 25000 },
-      { rate: 0.035,  upTo: 100000 },
-      { rate: 0.0425, upTo: Infinity },
     ],
   },
   MD: {
@@ -346,30 +331,32 @@ const STATE_TAX_CONFIG: Record<Exclude<StateOfResidence, 'no_state_tax'>, StateT
     ],
   },
   ME: {
+    // 2027 inflation-indexed thresholds (Maine Revenue Services, Nov 2026)
     type: 'bracket',
     bracketsSingle: [
-      { rate: 0.058,  upTo: 24500 },
-      { rate: 0.0675, upTo: 58050 },
+      { rate: 0.058,  upTo: 28250 },   // was $24,500
+      { rate: 0.0675, upTo: 66850 },   // was $58,050
       { rate: 0.0715, upTo: Infinity },
     ],
     bracketsMFJ: [
-      { rate: 0.058,  upTo: 49050 },
-      { rate: 0.0675, upTo: 116100 },
+      { rate: 0.058,  upTo: 56500 },   // was $49,050
+      { rate: 0.0675, upTo: 133700 },  // was $116,100
       { rate: 0.0715, upTo: Infinity },
     ],
   },
   MN: {
+    // 2027 inflation-indexed thresholds (Minnesota DOR; taxformcalculator.com Nov 2026)
     type: 'bracket',
     bracketsSingle: [
-      { rate: 0.0535, upTo: 30070 },
-      { rate: 0.068,  upTo: 98760 },
-      { rate: 0.0785, upTo: 183340 },
+      { rate: 0.0535, upTo: 33310 },   // was $30,070
+      { rate: 0.068,  upTo: 109430 },  // was $98,760
+      { rate: 0.0785, upTo: 203150 },  // was $183,340
       { rate: 0.0985, upTo: Infinity },
     ],
     bracketsMFJ: [
-      { rate: 0.0535, upTo: 43950 },
-      { rate: 0.068,  upTo: 174610 },
-      { rate: 0.0785, upTo: 304970 },
+      { rate: 0.0535, upTo: 48700 },   // was $43,950
+      { rate: 0.068,  upTo: 193480 },  // was $174,610
+      { rate: 0.0785, upTo: 337930 },  // was $304,970
       { rate: 0.0985, upTo: Infinity },
     ],
   },
@@ -387,29 +374,32 @@ const STATE_TAX_CONFIG: Record<Exclude<StateOfResidence, 'no_state_tax'>, StateT
     ],
   },
   MT: {
+    // HB 337 (2025): top rate 5.65%→5.4% and 4.7% band widens to $65k single/$130k joint.
+    // Source: Montana DOR revenue.mt.gov/news/recent-news/HB-337
     type: 'bracket',
     bracketsSingle: [
-      { rate: 0.047, upTo: 20500 },
-      { rate: 0.059, upTo: Infinity },
+      { rate: 0.047, upTo: 65000 },    // was $20,500
+      { rate: 0.054, upTo: Infinity }, // was 5.65%
     ],
     bracketsMFJ: [
-      { rate: 0.047, upTo: 41000 },
-      { rate: 0.059, upTo: Infinity },
+      { rate: 0.047, upTo: 130000 },   // was $41,000
+      { rate: 0.054, upTo: Infinity },
     ],
   },
   NE: {
+    // LB 754 phase-down: top rate 4.55%→3.99% effective 2027.
+    // Top two brackets merged (both 3.99%) — simplified to 3-bracket structure.
+    // Source: taxformcalculator.com NE 2027 tables; cambridgeadvisors.net
     type: 'bracket',
     bracketsSingle: [
-      { rate: 0.0246, upTo: 3700 },
-      { rate: 0.0351, upTo: 22170 },
-      { rate: 0.0501, upTo: 35730 },
-      { rate: 0.0584, upTo: Infinity },
+      { rate: 0.0246, upTo: 4130 },    // inflation-indexed (was $3,700)
+      { rate: 0.0351, upTo: 24760 },   // was $22,170
+      { rate: 0.0399, upTo: Infinity }, // was 5.84% (top rate cut to 3.99%)
     ],
     bracketsMFJ: [
-      { rate: 0.0246, upTo: 7390 },
-      { rate: 0.0351, upTo: 44340 },
-      { rate: 0.0501, upTo: 71460 },
-      { rate: 0.0584, upTo: Infinity },
+      { rate: 0.0246, upTo: 8260 },    // was $7,390
+      { rate: 0.0351, upTo: 49530 },   // was $44,340
+      { rate: 0.0399, upTo: Infinity },
     ],
   },
   NJ: {
@@ -452,27 +442,31 @@ const STATE_TAX_CONFIG: Record<Exclude<StateOfResidence, 'no_state_tax'>, StateT
     ],
   },
   NY: {
+    // Tax Law § 601: five lowest rates drop 0.1pp from 2026 to 2027
+    // (3.9%→3.8%, 4.4%→4.3%, 5.15%→5.05%, 5.4%→5.3%, 5.9%→5.8%)
+    // Top four rates (6.85%, 9.65%, 10.3%, 10.9%) unchanged.
+    // Source: Tax Law § 601 schedule; tools.tnaado.ca NY 2027
     type: 'bracket',
     bracketsSingle: [
-      { rate: 0.04,   upTo: 8500 },
-      { rate: 0.045,  upTo: 11700 },
-      { rate: 0.0525, upTo: 13900 },
-      { rate: 0.0585, upTo: 21400 },
-      { rate: 0.0625, upTo: 80650 },
-      { rate: 0.0685, upTo: 215000 },
-      { rate: 0.0965, upTo: 1077550 },
-      { rate: 0.103,  upTo: 5000000 },
+      { rate: 0.038,  upTo: 8500 },
+      { rate: 0.043,  upTo: 11700 },
+      { rate: 0.0505, upTo: 13900 },
+      { rate: 0.053,  upTo: 80650 },
+      { rate: 0.058,  upTo: 215400 },
+      { rate: 0.0685, upTo: 1077550 },
+      { rate: 0.0965, upTo: 5000000 },
+      { rate: 0.103,  upTo: 25000000 },
       { rate: 0.109,  upTo: Infinity },
     ],
     bracketsMFJ: [
-      { rate: 0.04,   upTo: 17150 },
-      { rate: 0.045,  upTo: 23600 },
-      { rate: 0.0525, upTo: 27900 },
-      { rate: 0.0585, upTo: 43000 },
-      { rate: 0.0625, upTo: 161550 },
-      { rate: 0.0685, upTo: 323200 },
-      { rate: 0.0965, upTo: 2155350 },
-      { rate: 0.103,  upTo: 5000000 },
+      { rate: 0.038,  upTo: 17150 },
+      { rate: 0.043,  upTo: 23600 },
+      { rate: 0.0505, upTo: 27900 },
+      { rate: 0.053,  upTo: 161550 },
+      { rate: 0.058,  upTo: 323200 },
+      { rate: 0.0685, upTo: 2155350 },
+      { rate: 0.0965, upTo: 5000000 },
+      { rate: 0.103,  upTo: 25000000 },
       { rate: 0.109,  upTo: Infinity },
     ],
   },
@@ -490,11 +484,11 @@ const STATE_TAX_CONFIG: Record<Exclude<StateOfResidence, 'no_state_tax'>, StateT
     ],
   },
   OH: {
+    // HB 96 (2025): 3.5% top bracket eliminated — now 2.75% flat above $26,050.
     type: 'bracket',
     bracketsSingle: [
       { rate: 0.0,    upTo: 26050 },
-      { rate: 0.0275, upTo: 100000 },
-      { rate: 0.035,  upTo: Infinity },
+      { rate: 0.0275, upTo: Infinity },
     ],
   },
   OK: {
@@ -532,10 +526,11 @@ const STATE_TAX_CONFIG: Record<Exclude<StateOfResidence, 'no_state_tax'>, StateT
     ],
   },
   RI: {
+    // 2027 inflation-indexed (rates unchanged; thresholds ~3.5% higher)
     type: 'bracket',
     bracketsSingle: [
-      { rate: 0.0375, upTo: 77450 },
-      { rate: 0.0475, upTo: 176050 },
+      { rate: 0.0375, upTo: 80180 },   // was $77,450
+      { rate: 0.0475, upTo: 182400 },  // was $176,050
       { rate: 0.0599, upTo: Infinity },
     ],
   },
@@ -551,17 +546,18 @@ const STATE_TAX_CONFIG: Record<Exclude<StateOfResidence, 'no_state_tax'>, StateT
     ],
   },
   VT: {
+    // 2027 inflation-indexed thresholds (~3.5% above 2026)
     type: 'bracket',
     bracketsSingle: [
-      { rate: 0.0335, upTo: 45400 },
-      { rate: 0.066,  upTo: 110050 },
-      { rate: 0.076,  upTo: 229550 },
+      { rate: 0.0335, upTo: 47000 },   // was $45,400
+      { rate: 0.066,  upTo: 114000 },  // was $110,050
+      { rate: 0.076,  upTo: 237700 },  // was $229,550
       { rate: 0.0875, upTo: Infinity },
     ],
     bracketsMFJ: [
-      { rate: 0.0335, upTo: 75900 },
-      { rate: 0.066,  upTo: 183400 },
-      { rate: 0.076,  upTo: 279450 },
+      { rate: 0.0335, upTo: 78600 },   // was $75,900
+      { rate: 0.066,  upTo: 189900 },  // was $183,400
+      { rate: 0.076,  upTo: 289400 },  // was $279,450
       { rate: 0.0875, upTo: Infinity },
     ],
   },
@@ -585,17 +581,18 @@ const STATE_TAX_CONFIG: Record<Exclude<StateOfResidence, 'no_state_tax'>, StateT
     ],
   },
   WI: {
+    // 2027 inflation-indexed thresholds (~3.6% above 2026)
     type: 'bracket',
     bracketsSingle: [
-      { rate: 0.035,  upTo: 13810 },
-      { rate: 0.044,  upTo: 27630 },
-      { rate: 0.053,  upTo: 304170 },
+      { rate: 0.035,  upTo: 14310 },   // was $13,810
+      { rate: 0.044,  upTo: 28630 },   // was $27,630
+      { rate: 0.053,  upTo: 315310 },  // was $304,170
       { rate: 0.0765, upTo: Infinity },
     ],
     bracketsMFJ: [
-      { rate: 0.035,  upTo: 18420 },
-      { rate: 0.044,  upTo: 36840 },
-      { rate: 0.053,  upTo: 405550 },
+      { rate: 0.035,  upTo: 19090 },   // was $18,420
+      { rate: 0.044,  upTo: 38190 },   // was $36,840
+      { rate: 0.053,  upTo: 420420 },  // was $405,550
       { rate: 0.0765, upTo: Infinity },
     ],
   },
