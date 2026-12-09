@@ -1,17 +1,20 @@
 import { DEFAULT_INPUTS } from '../defaultScenarios';
 import { calculateBudgetBreakdown } from '../budgetCalculations';
 import {
+  clearAuthUser,
   clearProFormaState,
   createShareableBudgetUrl,
   decodeBudgetInputsFromShare,
   encodeBudgetInputsForShare,
   exportBudgetQuickSummary,
   exportForecastAsCSV,
+  loadAuthUser,
   loadBudgetInputs,
   loadBudgetInputsFromShareUrl,
   loadCustomPresets,
   loadNamedBudgets,
   loadProFormaState,
+  saveAuthUser,
   saveBudgetInputs,
   saveCustomPreset,
   saveNamedBudget,
@@ -19,6 +22,7 @@ import {
   SHARE_PAYLOAD_VERSION,
 } from '../storage';
 import { Buffer as NodeBuffer } from 'node:buffer';
+import type { AuthUser } from '@/types/budget';
 
 describe('shareable budget URL helpers', () => {
   beforeEach(() => {
@@ -346,9 +350,6 @@ describe('exportForecastAsCSV', () => {
 
 // ─── Auth User Persistence ────────────────────────────────────────────────────
 
-import { clearAuthUser, loadAuthUser, saveAuthUser } from '../storage';
-import type { AuthUser } from '@/types/budget';
-
 describe('auth user persistence', () => {
   const mockUser: AuthUser = {
     provider: 'github',
@@ -401,7 +402,18 @@ describe('auth user persistence', () => {
   it('returns null when required fields are missing', () => {
     globalThis.localStorage.setItem(
       'dynamicbudget_auth_user',
-      JSON.stringify({ provider: 'github', userId: '1' }) // missing token + username
+      JSON.stringify({ provider: 'github', userId: '1' }) // missing username/displayName/token/signedInAt
+    );
+    expect(loadAuthUser()).toBeNull();
+  });
+
+  it('returns null for unsupported provider values', () => {
+    globalThis.localStorage.setItem(
+      'dynamicbudget_auth_user',
+      JSON.stringify({
+        ...mockUser,
+        provider: 'gitlab',
+      })
     );
     expect(loadAuthUser()).toBeNull();
   });
