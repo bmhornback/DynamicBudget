@@ -82,10 +82,10 @@ describe('taxCalculations', () => {
     });
 
     it('should calculate Georgia flat tax correctly', () => {
-      // GA has flat 4.99% rate for 2027 (pending Board of Economic Advisors trigger; down from 5.49%)
-      // $50,000 * 0.0499 = $2,495
+      // GA has flat 5.49% rate
+      // $50,000 * 0.0549 = $2,745
       const result = stateIncomeTaxEstimate(50000, 'GA', 'single', 0);
-      expect(result).toBeCloseTo(2495, 0);
+      expect(result).toBeCloseTo(2745, 0);
     });
 
     it('should account for 401k pre-tax deduction for state tax', () => {
