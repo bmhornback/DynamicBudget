@@ -731,11 +731,7 @@ export const ROTH_IRA_PHASEOUT_MFJ_START = 250000;
 export const ROTH_IRA_PHASEOUT_MFJ_END = 260000;
 
 /** Standard deduction amounts (2027) — exported for use in bracket-rate helpers. */
-export const STANDARD_DEDUCTION_BY_STATUS: Record<FilingStatus, number> = {
-  single: 16600,
-  married_jointly: 33200,
-  head_of_household: 24925,
-};
+export const STANDARD_DEDUCTION_BY_STATUS: Record<FilingStatus, number> = STANDARD_DEDUCTION;
 
 /**
  * Returns the marginal federal income tax rate for the given gross annual income
