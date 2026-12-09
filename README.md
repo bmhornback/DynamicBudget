@@ -7,7 +7,7 @@ Take your overall salary, subtract taxes, ensure savings, and dynamically alloca
 ## Features
 
 ### Core Capabilities
-- 📊 **Real-world tax modeling** — 2027 Federal, state (all 50 US states + DC), payroll, and supplemental income taxation (bonus/ESPP/RSU) with bonus mode toggle (blended annual vs federal 22% lump-sum withholding)
+- 📊 **Real-world tax modeling** — 2027 Federal plus state (all 50 US states + DC, currently modeled with 2026 estimates), payroll, and supplemental income taxation (bonus/ESPP/RSU) with bonus mode toggle (blended annual vs federal 22% lump-sum withholding)
 - 💳 **Retirement-aware tax planning** — Traditional vs. Roth IRA support, HSA modeling, and deduction-aware recommendations
 - 💰 **Comprehensive expense tracking** — Housing, utilities, transport, pets, food, health, lifestyle, and more (including separate dental, vision, and life insurance inputs)
 - 🎯 **Smart budget modes** — Auto-mode (AI recommendations) or manual mode for full control
