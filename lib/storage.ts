@@ -1,4 +1,4 @@
-import type { BudgetInputs, NamedBudget, CustomPreset, PayFrequency, ProFormaMonthlyProjection, ProFormaState } from '@/types/budget';
+import type { BudgetInputs, NamedBudget, CustomPreset, PayFrequency, ProFormaMonthlyProjection, ProFormaState, AuthUser } from '@/types/budget';
 import { initializeSpendingHistory } from './spendingTrends';
 import { initializeIncomeHistory } from './incomeTrends';
 import { DEFAULT_INPUTS } from './defaultScenarios';
@@ -12,6 +12,7 @@ const STORAGE_KEY = 'dynamicbudget_budget_inputs';
 const NAMED_BUDGETS_KEY = 'dynamicbudget_named_budgets';
 const CUSTOM_PRESETS_KEY = 'dynamicbudget_custom_presets';
 const PRO_FORMA_STATE_KEY = 'dynamicbudget_proforma_state';
+const AUTH_USER_KEY = 'dynamicbudget_auth_user';
 export const SHARE_PARAM_KEY = 'b';
 const STORAGE_VERSION = 1;
 const PRO_FORMA_STATE_VERSION = 1;
@@ -836,4 +837,41 @@ export function exportForecastAsCSV(forecast: ProFormaMonthlyProjection[]): stri
   });
 
   return [header, ...rows].join('\n');
+}
+
+// ─── Auth User Persistence (E8-T2) ────────────────────────────────────────────
+
+/** Persist authenticated user session to localStorage. */
+export function saveAuthUser(user: AuthUser): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
+  } catch (error) {
+    console.warn('Failed to save auth user:', error);
+  }
+}
+
+/** Load authenticated user session from localStorage. Returns null if not signed in. */
+export function loadAuthUser(): AuthUser | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const stored = localStorage.getItem(AUTH_USER_KEY);
+    if (!stored) return null;
+    const data = JSON.parse(stored) as Partial<AuthUser>;
+    if (!data.provider || !data.token || !data.username) return null;
+    return data as AuthUser;
+  } catch (error) {
+    console.warn('Failed to load auth user:', error);
+    return null;
+  }
+}
+
+/** Remove the auth session (sign out). */
+export function clearAuthUser(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(AUTH_USER_KEY);
+  } catch (error) {
+    console.warn('Failed to clear auth user:', error);
+  }
 }
