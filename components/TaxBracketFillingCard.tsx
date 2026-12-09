@@ -44,7 +44,8 @@ export default function TaxBracketFillingCard({ inputs, breakdown }: TaxBracketF
     grossAnnual - annual401kPreTax - annualIRAPreTax - annualHSA - standardDeduction
   );
 
-  const marginalRate = getFederalBracketRate(grossAnnual, inputs.filingStatus);
+  const grossAfterPreTax = grossAnnual - annual401kPreTax - annualIRAPreTax - annualHSA;
+  const marginalRate = getFederalBracketRate(grossAfterPreTax, inputs.filingStatus);
   const bracketCeiling = getBracketCeiling(estimatedTaxable, inputs.filingStatus);
   const roomInBracket = bracketCeiling === Infinity ? Infinity : Math.max(0, bracketCeiling - estimatedTaxable);
 

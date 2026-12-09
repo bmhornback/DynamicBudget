@@ -346,7 +346,7 @@ describe('recommendations', () => {
     expect(ids).not.toContain('roth_ira_preferred');
   });
 
-  it('recommends traditional IRA when user is in 32%+ bracket and below phaseout end', () => {
+  it('does not recommend traditional IRA when income exceeds phaseout end', () => {
     // $200k single puts user in 32% bracket; below traditional phase-out end $93k is not met,
     // but the recommendation checks < phaseout_end only — $200k > $93k so it won't trigger.
     // Use a salary where traditional IRA deductibility still exists (below $93k phaseout end).

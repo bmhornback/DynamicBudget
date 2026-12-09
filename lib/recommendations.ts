@@ -308,7 +308,14 @@ export function generateRecommendations(
 
   // ── Strategy 1: Traditional vs Roth optimizer ─────────────────────────────
   const grossAnnualForStrategies = breakdown.taxes.grossAnnual;
-  const marginalRate = getFederalBracketRate(grossAnnualForStrategies, inputs.filingStatus);
+  const annual401kPreTaxForStrategies = breakdown.retirement.is401kRoth ? 0 : breakdown.retirement.annual401k;
+  const annualIRAPreTaxForStrategies = breakdown.retirement.iraType === 'traditional' ? breakdown.retirement.annualIRA : 0;
+  const annualHSAPreTaxForStrategies = breakdown.retirement.annualHSA;
+  const grossAfterPreTaxForStrategies = grossAnnualForStrategies
+    - annual401kPreTaxForStrategies
+    - annualIRAPreTaxForStrategies
+    - annualHSAPreTaxForStrategies;
+  const marginalRate = getFederalBracketRate(grossAfterPreTaxForStrategies, inputs.filingStatus);
   const rothPhaseoutStart = inputs.filingStatus === 'married_jointly'
     ? ROTH_IRA_PHASEOUT_MFJ_START
     : ROTH_IRA_PHASEOUT_SINGLE_START;
