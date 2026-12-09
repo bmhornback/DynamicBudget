@@ -36,6 +36,7 @@ import SpendingTracker from '@/components/SpendingTracker';
 import IncomeTracker from '@/components/IncomeTracker';
 import TrendAnalysis from '@/components/TrendAnalysis';
 import IncomeTrendAnalysis from '@/components/IncomeTrendAnalysis';
+import ReceiptCapture from '@/components/ReceiptCapture';
 import BusinessExpensesGuide from '@/components/BusinessExpensesGuide';
 import MyBudgets from '@/components/MyBudgets';
 import OnboardingCard from '@/components/OnboardingCard';
@@ -715,6 +716,10 @@ export default function DynamicBudgetPage() {
                   <IncomeTracker
                     incomeHistory={inputs.incomeHistory}
                     onHistoryChange={handleIncomeHistoryChange}
+                  />
+                  <ReceiptCapture
+                    spendingHistory={inputs.spendingHistory}
+                    onHistoryChange={handleSpendingHistoryChange}
                   />
                   <SpendingTracker
                     spendingHistory={inputs.spendingHistory}
