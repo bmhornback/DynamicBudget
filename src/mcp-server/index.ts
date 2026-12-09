@@ -11,6 +11,7 @@
  *   3. calculate_retirement_savings  — 401(k)/IRA projections and catch-up info
  *   4. get_recommendations           — prioritized personal-finance recommendations
  *   5. compare_scenarios             — side-by-side comparison of 2–4 scenarios
+ *   6. forecast_free_cash_flow       — rolling pro forma FCF forecast up to 36 months
  *
  * Usage (Claude Desktop claude_desktop_config.json):
  *   {
@@ -35,6 +36,7 @@ import { analyzeStateMove } from './tools/analyze_state_move';
 import { calculateRetirementSavings } from './tools/calculate_retirement_savings';
 import { getRecommendations } from './tools/get_recommendations';
 import { compareScenarios } from './tools/compare_scenarios';
+import { forecastFreeCashFlow } from './tools/forecast_free_cash_flow';
 import { STATE_ENUM } from './adapters';
 
 // ─── Shared sub-schemas ────────────────────────────────────────────────────
@@ -231,6 +233,76 @@ server.tool(
       return jsonText(result);
     } catch (err) {
       return errorText(`compare_scenarios failed: ${String(err)}`);
+    }
+  }
+);
+
+// ── Tool 6: forecast_free_cash_flow ───────────────────────────────────────
+
+server.tool(
+  'forecast_free_cash_flow',
+  'Generates a rolling pro forma forecast of monthly free cash flow (net income minus total allocated outflows, including expenses, savings/investments, and debt allocations) for up to 36 months. Supports annual income and expense growth rates (raises, inflation) and one-time events (bonuses, large purchases). Returns month-by-month projections and an impact summary.',
+  {
+    salary: z.number().min(1).max(10_000_000),
+    state: stateEnum,
+    filing_status: filingStatusEnum,
+    age: z.number().int().min(18).max(99).optional(),
+    housing_mode: housingModeEnum,
+    expenses: expensesSchema,
+    savings: savingsSchema,
+    forecast_months: z
+      .number()
+      .int()
+      .min(1)
+      .max(36)
+      .optional()
+      .describe('Number of months to project. Default: 12.'),
+    anchor_month: z
+      .string()
+      .regex(/^\d{4}-\d{2}$/)
+      .optional()
+      .describe('Starting month in YYYY-MM format. Defaults to the current calendar month.'),
+    annual_income_growth_rate: z
+      .number()
+      .min(0)
+      .max(0.5)
+      .optional()
+      .describe('Annual income growth rate (0–0.5). E.g. 0.05 for a 5% raise. Default: 0.'),
+    annual_expense_growth_rate: z
+      .number()
+      .min(0)
+      .max(0.25)
+      .optional()
+      .describe('Annual expense growth rate (0–0.25). E.g. 0.03 for 3% inflation. Default: 0.'),
+    one_time_events: z
+      .array(
+        z.object({
+          month_offset: z
+            .number()
+            .int()
+            .min(0)
+            .max(35)
+            .describe('Month offset from anchor_month (0 = anchor month, 1 = next month, etc.).'),
+          amount: z.number().positive().describe('Event amount in USD.'),
+          type: z
+            .enum(['income', 'expense'])
+            .describe("'income' increases FCF; 'expense' reduces it."),
+          label: z
+            .string()
+            .min(1)
+            .max(100)
+            .describe('Description (e.g. "Annual bonus", "HVAC replacement").'),
+        })
+      )
+      .optional()
+      .describe('One-time income or expense events layered onto specific forecast months.'),
+  },
+  async (args) => {
+    try {
+      const result = forecastFreeCashFlow(args);
+      return jsonText(result);
+    } catch (err) {
+      return errorText(`forecast_free_cash_flow failed: ${String(err)}`);
     }
   }
 );

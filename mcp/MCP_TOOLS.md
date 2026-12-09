@@ -1,8 +1,8 @@
 # DynamicBudget MCP Tool Reference
 
-> **Status:** E10-T3 complete; E10-T5 package/docs work is prepared. Remaining repo-side work is real AI-client validation (E10-T4) and the actual registry publication step when a maintainer decides to ship the package publicly.
+> **Status:** E10-T3 complete; E14 pro forma engine added Tool 6 (`forecast_free_cash_flow`). E10-T5 package/docs work is prepared. Remaining repo-side work is real AI-client validation (E10-T4) and the actual registry publication step when a maintainer decides to ship the package publicly.
 
-This document is the authoritative reference for the five MCP tools exposed by DynamicBudget. It covers tool purposes, input/output contracts, validation rules, example prompts, and the error handling strategy.
+This document is the authoritative reference for the **six** MCP tools exposed by DynamicBudget. It covers tool purposes, input/output contracts, validation rules, example prompts, and the error handling strategy.
 
 ---
 
@@ -16,6 +16,7 @@ This document is the authoritative reference for the five MCP tools exposed by D
    - [calculate_retirement_savings](#calculate_retirement_savings)
    - [get_recommendations](#get_recommendations)
    - [compare_scenarios](#compare_scenarios)
+   - [forecast_free_cash_flow](#forecast_free_cash_flow)
 4. [Validation Rules](#validation-rules)
 5. [Error Handling Strategy](#error-handling-strategy)
 6. [Example AI Prompts](#example-ai-prompts)
@@ -24,9 +25,9 @@ This document is the authoritative reference for the five MCP tools exposed by D
 
 ## Overview
 
-DynamicBudget's MCP server exposes five budget calculation tools that AI assistants (Claude, ChatGPT, etc.) can call to answer personal finance questions in real time. All tools are **stateless** — each call is self-contained and does not depend on prior calls.
+DynamicBudget's MCP server exposes six budget calculation tools that AI assistants (Claude, ChatGPT, etc.) can call to answer personal finance questions in real time. All tools are **stateless** — each call is self-contained and does not depend on prior calls.
 
-The tools are backed by the same calculation engine used in the DynamicBudget web app (`lib/budgetCalculations.ts`, `lib/taxCalculations.ts`, and related modules).
+The tools are backed by the same calculation engine used in the DynamicBudget web app (`lib/budgetCalculations.ts`, `lib/taxCalculations.ts`, `lib/proForma.ts`, and related modules).
 
 | Tool | Core Function | Minimum Required Inputs |
 |------|---------------|------------------------|
@@ -35,6 +36,7 @@ The tools are backed by the same calculation engine used in the DynamicBudget we
 | `calculate_retirement_savings` | Retirement projection | `salary`, `age`, `years_to_retirement` |
 | `get_recommendations` | Financial advice | `salary`, `state` |
 | `compare_scenarios` | Side-by-side comparison | `scenarios` (2–4 items, each with `salary` + `state`) |
+| `forecast_free_cash_flow` | Rolling pro forma FCF forecast | `salary`, `state` |
 
 ---
 
@@ -242,6 +244,62 @@ Each scenario object accepts the same optional fields as `calculate_monthly_budg
 
 ---
 
+### forecast_free_cash_flow
+
+**Purpose:** Projects monthly free cash flow (net income minus total allocated outflows, including expenses, savings/investments, and debt allocations) over a rolling horizon of 1–36 months. Powered by the E14 pro forma engine (`lib/proForma.ts`). Useful for modeling raises, inflation, bonuses, or large one-time purchases.
+
+**Required:** `salary`, `state`
+
+**Parameters:**
+
+| Parameter | Type | Description |
+|---|---|---|
+| `salary` | number | Annual gross salary in USD |
+| `state` | string | Two-letter US state or `no_state_tax` |
+| `forecast_months` | integer | Months to project (1–36). Default: 12 |
+| `anchor_month` | string | YYYY-MM start month. Default: current calendar month |
+| `annual_income_growth_rate` | number | Annual income growth (0–0.5). E.g. `0.05` = 5% raise |
+| `annual_expense_growth_rate` | number | Annual expense growth (0–0.25). E.g. `0.03` = inflation |
+| `one_time_events` | array | One-time income or expense events (see below) |
+| `expenses` | object | Same expense schema as `calculate_monthly_budget` |
+| `savings` | object | Same savings schema as `calculate_monthly_budget` |
+
+**One-time event fields:**
+
+| Field | Type | Description |
+|---|---|---|
+| `month_offset` | integer | 0 = anchor month, 1 = next month, etc. (max 35) |
+| `amount` | number | Dollar amount (must be positive) |
+| `type` | string | `"income"` or `"expense"` |
+| `label` | string | Description (e.g. `"Annual bonus"`, `"HVAC replacement"`) |
+
+**Response:**
+
+| Field | Type | Description |
+|---|---|---|
+| `anchor_month` | string | YYYY-MM starting month |
+| `forecast_months` | integer | Total months in the forecast |
+| `baseline.monthly_income` | number | Net monthly income at current settings |
+| `baseline.monthly_expenses` | number | Total monthly allocated outflows at current settings (expenses + savings/investments + debt allocations) |
+| `baseline.monthly_fcf` | number | Free cash flow = income − total allocated outflows |
+| `forecast` | array | Month-by-month rows (see below) |
+| `summary.total_projected_fcf` | number | Sum of all projected monthly FCFs |
+| `summary.ending_run_rate` | number | Projected FCF in the final month |
+| `summary.deficit_months` | integer | Count of months with negative FCF |
+| `summary.projected_runway_months` | integer\|null | Month index when cumulative FCF first turns negative; `null` if always positive |
+
+**Forecast row fields:**
+
+| Field | Type | Description |
+|---|---|---|
+| `month` | string | YYYY-MM |
+| `projected_income` | number | Projected income with growth applied |
+| `projected_expenses` | number | Projected expenses with growth applied |
+| `projected_fcf` | number | projected_income − projected_expenses |
+| `cumulative_fcf` | number | Running total from anchor month |
+
+---
+
 ## Validation Rules
 
 These rules apply to all tools. The MCP server **must** validate inputs against these rules before calling the calculation engine, and return a structured error for any violation.
@@ -368,3 +426,10 @@ The following prompts demonstrate how an AI assistant might invoke each tool.
 > "Compare my current budget in San Francisco ($120k, $2,800 rent) vs. moving to Austin at the same salary vs. taking a $96k job in Austin."
 
 > "Compare my current budget with these three savings scenarios: 6% 401k, 10% 401k, and maxing out my 401k."
+
+### forecast_free_cash_flow
+> "I earn $130k in Texas. If I get a 5% raise this year and have a $12,000 year-end bonus, what will my free cash flow look like over the next 12 months?"
+
+> "Model a 3% expense inflation and a 4% income raise for me over 24 months — how does my free cash flow trend?"
+
+> "I make $100k in California. If I take on a $5,000 expense in month 3 (car repair) and an $8,000 expense in month 9 (vacation), how many months do I end up in deficit?"

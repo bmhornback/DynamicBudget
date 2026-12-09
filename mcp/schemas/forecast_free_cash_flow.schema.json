@@ -1,0 +1,199 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://dynamicbudget.app/mcp/schemas/forecast_free_cash_flow",
+  "title": "forecast_free_cash_flow",
+  "description": "Generates a rolling pro forma forecast of monthly free cash flow (net income minus all expenses) for up to 36 months. Supports annual income and expense growth rates (raises, inflation) and one-time events (bonuses, large purchases). Returns month-by-month projections and a headline impact summary.",
+  "type": "object",
+  "required": ["salary", "state"],
+  "additionalProperties": false,
+  "properties": {
+    "salary": {
+      "type": "number",
+      "description": "Annual gross salary in USD.",
+      "minimum": 1,
+      "maximum": 10000000,
+      "examples": [120000, 185000]
+    },
+    "state": {
+      "type": "string",
+      "description": "Two-letter US state abbreviation or 'no_state_tax' for states with no income tax.",
+      "enum": [
+        "AL","AK","AZ","AR","CA","CO","CT","DE","DC",
+        "FL","GA","HI","ID","IL","IN","IA","KS","KY",
+        "LA","ME","MD","MA","MI","MN","MS","MO","MT",
+        "NE","NV","NH","NJ","NM","NY","NC","ND","OH",
+        "OK","OR","PA","RI","SC","SD","TN","TX","UT",
+        "VT","VA","WA","WV","WI","WY","no_state_tax"
+      ]
+    },
+    "filing_status": {
+      "type": "string",
+      "description": "Federal filing status.",
+      "enum": ["single", "married_jointly", "head_of_household"],
+      "default": "single"
+    },
+    "age": {
+      "type": "integer",
+      "description": "User age in years. Used for 401(k)/IRA catch-up eligibility (age 50+).",
+      "minimum": 18,
+      "maximum": 99,
+      "default": 30
+    },
+    "housing_mode": {
+      "type": "string",
+      "description": "Whether the user rents or owns their home.",
+      "enum": ["renter", "homeowner"],
+      "default": "renter"
+    },
+    "expenses": {
+      "type": "object",
+      "description": "Monthly expense amounts in USD. All fields are optional; omitted fields default to 0.",
+      "additionalProperties": false,
+      "properties": {
+        "rent":                     { "type": "number", "minimum": 0 },
+        "mortgage":                 { "type": "number", "minimum": 0 },
+        "property_tax":             { "type": "number", "minimum": 0 },
+        "home_insurance":           { "type": "number", "minimum": 0 },
+        "home_maintenance_reserve": { "type": "number", "minimum": 0 },
+        "electric":                 { "type": "number", "minimum": 0 },
+        "gas":                      { "type": "number", "minimum": 0 },
+        "water":                    { "type": "number", "minimum": 0 },
+        "trash":                    { "type": "number", "minimum": 0 },
+        "internet":                 { "type": "number", "minimum": 0 },
+        "phone":                    { "type": "number", "minimum": 0 },
+        "groceries":                { "type": "number", "minimum": 0 },
+        "dining_out":               { "type": "number", "minimum": 0 },
+        "fuel":                     { "type": "number", "minimum": 0 },
+        "car_insurance":            { "type": "number", "minimum": 0 },
+        "car_payment":              { "type": "number", "minimum": 0 },
+        "car_maintenance":          { "type": "number", "minimum": 0 },
+        "health_insurance":         { "type": "number", "minimum": 0 },
+        "prescriptions":            { "type": "number", "minimum": 0 },
+        "gym_fitness":              { "type": "number", "minimum": 0 },
+        "streaming_subscriptions":  { "type": "number", "minimum": 0 },
+        "fun_entertainment":        { "type": "number", "minimum": 0 },
+        "clothes":                  { "type": "number", "minimum": 0 },
+        "misc_buffer":              { "type": "number", "minimum": 0 }
+      }
+    },
+    "savings": {
+      "type": "object",
+      "description": "Savings and investment configuration.",
+      "additionalProperties": false,
+      "properties": {
+        "retirement_contribution_percent": { "type": "number", "minimum": 0, "maximum": 100 },
+        "max_out_401k":                    { "type": "boolean" },
+        "employer_match_percent":          { "type": "number", "minimum": 0, "maximum": 100 },
+        "ira_contribution":                { "type": "number", "minimum": 0 },
+        "ira_type":                        { "type": "string", "enum": ["traditional", "roth"] },
+        "hsa_contribution":                { "type": "number", "minimum": 0 },
+        "emergency_fund_months":           { "type": "number", "minimum": 0, "maximum": 24 },
+        "house_down_payment_target":       { "type": "number", "minimum": 0 },
+        "monthly_house_fund_contribution": { "type": "number", "minimum": 0 },
+        "monthly_taxable_investments":     { "type": "number", "minimum": 0 }
+      }
+    },
+    "forecast_months": {
+      "type": "integer",
+      "description": "Number of months to project (1–36). Default: 12.",
+      "minimum": 1,
+      "maximum": 36,
+      "default": 12
+    },
+    "anchor_month": {
+      "type": "string",
+      "description": "Starting month in YYYY-MM format. Defaults to the current calendar month.",
+      "pattern": "^\\d{4}-\\d{2}$",
+      "examples": ["2026-12", "2027-01"]
+    },
+    "annual_income_growth_rate": {
+      "type": "number",
+      "description": "Annual income growth rate (0–0.5). E.g. 0.05 for a 5% raise. Default: 0.",
+      "minimum": 0,
+      "maximum": 0.5,
+      "default": 0,
+      "examples": [0.03, 0.05, 0.10]
+    },
+    "annual_expense_growth_rate": {
+      "type": "number",
+      "description": "Annual expense growth rate (0–0.25). E.g. 0.03 for 3% inflation. Default: 0.",
+      "minimum": 0,
+      "maximum": 0.25,
+      "default": 0,
+      "examples": [0.03, 0.05]
+    },
+    "one_time_events": {
+      "type": "array",
+      "description": "One-time income or expense events layered onto specific forecast months.",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "required": ["month_offset", "amount", "type", "label"],
+        "additionalProperties": false,
+        "properties": {
+          "month_offset": {
+            "type": "integer",
+            "description": "Month offset from anchor_month (0 = anchor month, 1 = next month, etc.).",
+            "minimum": 0,
+            "maximum": 35
+          },
+          "amount": {
+            "type": "number",
+            "description": "Event amount in USD.",
+            "exclusiveMinimum": 0
+          },
+          "type": {
+            "type": "string",
+            "description": "'income' increases FCF for that month; 'expense' reduces it.",
+            "enum": ["income", "expense"]
+          },
+          "label": {
+            "type": "string",
+            "description": "Description of the event (e.g. 'Annual bonus', 'HVAC replacement').",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        }
+      }
+    }
+  },
+  "x-response-schema": {
+    "type": "object",
+    "properties": {
+      "anchor_month":               { "type": "string", "description": "Starting month of the forecast (YYYY-MM)." },
+      "forecast_months":            { "type": "integer" },
+      "annual_income_growth_rate":  { "type": "number" },
+      "annual_expense_growth_rate": { "type": "number" },
+      "baseline": {
+        "type": "object",
+        "properties": {
+          "monthly_income":   { "type": "number", "description": "Net monthly income at current salary and tax settings." },
+          "monthly_expenses": { "type": "number", "description": "Total monthly allocated outflows at current budget levels (expenses + savings/investments + debt allocations)." },
+          "monthly_fcf":      { "type": "number", "description": "Free cash flow = income − total allocated outflows at current levels." }
+        }
+      },
+      "forecast": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "month":              { "type": "string", "description": "YYYY-MM." },
+            "projected_income":   { "type": "number" },
+            "projected_expenses": { "type": "number" },
+            "projected_fcf":      { "type": "number", "description": "Projected free cash flow for this month." },
+            "cumulative_fcf":     { "type": "number", "description": "Running total of projected FCF from anchor month." }
+          }
+        }
+      },
+      "summary": {
+        "type": "object",
+        "properties": {
+          "total_projected_fcf":       { "type": "number", "description": "Sum of all projected monthly FCFs." },
+          "ending_run_rate":           { "type": "number", "description": "Projected FCF in the final forecast month." },
+          "deficit_months":            { "type": "integer", "description": "Number of months with projected negative FCF." },
+          "projected_runway_months":   { "type": ["integer", "null"], "description": "Month index (0-based) when cumulative FCF first turns negative. null if always positive." }
+        }
+      }
+    }
+  }
+}
