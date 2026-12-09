@@ -75,7 +75,7 @@ function ReviewField({
   return (
     <div>
       <div className="flex items-center justify-between mb-1 gap-2">
-        <label className="text-xs font-medium text-gray-600 dark:text-gray-400">{label}</label>
+        <span className="text-xs font-medium text-gray-600 dark:text-gray-400">{label}</span>
         {confidence !== undefined && <ConfidenceBadge score={confidence} />}
       </div>
       {children}
@@ -139,10 +139,15 @@ export default function ReceiptCapture({
 
   // ── Step 2 → 3: Confirm ──────────────────────────────────────────────────
   const handleConfirm = useCallback(() => {
-    if (!extraction || !spendingHistory) return;
     setError(null);
+    if (!extraction) return;
+    if (!spendingHistory) {
+      setError('Spending history is unavailable right now. Please try again.');
+      return;
+    }
 
     const amount = parseFloat(editedAmount);
+    const parsedTax = editedTax ? parseFloat(editedTax) : undefined;
     if (!editedMerchant.trim()) { setError('Merchant name is required.'); return; }
     if (!editedDate) { setError('Date is required.'); return; }
     if (isNaN(amount) || amount <= 0) { setError('Enter a valid amount greater than 0.'); return; }
@@ -154,7 +159,7 @@ export default function ReceiptCapture({
           merchant: editedMerchant.trim(),
           date: editedDate,
           total: amount,
-          tax: editedTax ? parseFloat(editedTax) || undefined : undefined,
+          tax: parsedTax !== undefined && !Number.isNaN(parsedTax) ? parsedTax : undefined,
           category: editedCategory,
         },
         { confirmed: false }
