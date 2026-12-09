@@ -30,7 +30,7 @@ import {
   addForecastMonths,
 } from '@/lib/proForma';
 import { calculateIrregularIncomeAnalysis } from '@/lib/irregularIncome';
-import { saveProFormaState, loadProFormaState } from '@/lib/storage';
+import { saveProFormaState, loadProFormaState, clearProFormaState, exportForecastAsCSV, triggerDownload, todayDateStr } from '@/lib/storage';
 import BudgetCard from './BudgetCard';
 
 function formatMonthLabel(month: string): string {
@@ -46,6 +46,18 @@ function formatMonthShort(month: string): string {
   const [year, m] = month.split('-');
   return new Date(Date.UTC(Number(year), Number(m) - 1, 1)).toLocaleDateString('en-US', {
     month: 'short',
+    timeZone: 'UTC',
+  });
+}
+
+/** For the chart x-axis: show year on the first point and on every January. */
+function formatChartLabel(month: string, index: number): string {
+  const [year, m] = month.split('-');
+  const monthNum = Number(m);
+  const showYear = index === 0 || monthNum === 1;
+  return new Date(Date.UTC(Number(year), monthNum - 1, 1)).toLocaleDateString('en-US', {
+    month: 'short',
+    ...(showYear ? { year: '2-digit' } : {}),
     timeZone: 'UTC',
   });
 }
@@ -215,7 +227,7 @@ export default function ProFormaDashboard({ inputs, breakdown }: ProFormaDashboa
   const chartData = useMemo(
     () =>
       forecast.map((m, i) => ({
-        label: formatMonthShort(m.month),
+        label: formatChartLabel(m.month, i),
         projectedFCF: m.projectedFreeCashFlow,
         actualFCF: m.actualFreeCashFlow,
         varianceImpact: m.varianceImpact !== 0 ? m.varianceImpact : null,
@@ -282,6 +294,24 @@ export default function ProFormaDashboard({ inputs, breakdown }: ProFormaDashboa
     setOneTimeEvents((prev) => prev.filter((_, i) => i !== index));
   }, []);
 
+  // ── Reset all state and clear localStorage ─────────────────────────────
+  const handleReset = useCallback(() => {
+    setActuals([]);
+    setOneTimeEvents([]);
+    setIncomeGrowth(0);
+    setExpenseGrowth(0);
+    clearProFormaState();
+    window.setTimeout(() => {
+      clearProFormaState();
+    }, 600);
+  }, []);
+
+  // ── CSV export ─────────────────────────────────────────────────────────
+  const handleExportCSV = useCallback(() => {
+    const csv = exportForecastAsCSV(forecast);
+    triggerDownload(csv, `proforma-forecast-${todayDateStr()}.csv`, 'text/csv');
+  }, [forecast]);
+
   // ── Derived display helpers ────────────────────────────────────────────
   const fcfColor = (val: number) =>
     val >= 0
@@ -290,11 +320,31 @@ export default function ProFormaDashboard({ inputs, breakdown }: ProFormaDashboa
 
   return (
     <BudgetCard title="12-Month Pro Forma Forecast" accent="blue">
-      <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
-        Rolling projection of your free cash flow from current budget drivers. Adjust growth rates
-        and add one-time events to model raises, bonuses, or large purchases — then log actuals to
-        see real variance vs plan.
-      </p>
+      <div className="flex items-start justify-between gap-2 mb-4">
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          Rolling projection of your free cash flow from current budget drivers. Adjust growth rates
+          and add one-time events to model raises, bonuses, or large purchases — then log actuals to
+          see real variance vs plan.
+        </p>
+        <div className="flex gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={handleExportCSV}
+            title="Download forecast as CSV"
+            className="text-xs px-2 py-1 rounded border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:border-blue-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+          >
+            ↓ CSV
+          </button>
+          <button
+            type="button"
+            onClick={handleReset}
+            title="Reset all forecast settings and clear saved state"
+            className="text-xs px-2 py-1 rounded border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:border-red-400 hover:text-red-600 dark:hover:text-red-400 transition-colors"
+          >
+            Reset
+          </button>
+        </div>
+      </div>
 
       {/* ── Sensitivity Controls ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5 p-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-100 dark:border-gray-700">

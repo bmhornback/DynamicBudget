@@ -1,4 +1,4 @@
-import type { BudgetInputs, NamedBudget, CustomPreset, PayFrequency, ProFormaState } from '@/types/budget';
+import type { BudgetInputs, NamedBudget, CustomPreset, PayFrequency, ProFormaMonthlyProjection, ProFormaState } from '@/types/budget';
 import { initializeSpendingHistory } from './spendingTrends';
 import { initializeIncomeHistory } from './incomeTrends';
 import { DEFAULT_INPUTS } from './defaultScenarios';
@@ -790,4 +790,50 @@ export function clearProFormaState(): void {
   } catch (error) {
     console.warn('Failed to clear pro forma state:', error);
   }
+}
+
+/**
+ * Export a 12-month pro forma forecast as a CSV string.
+ * Columns: Month, Projected Income, Projected Expenses, Projected FCF,
+ *          Actual Income, Actual Expenses, Actual FCF, Variance Impact
+ */
+export function exportForecastAsCSV(forecast: ProFormaMonthlyProjection[]): string {
+  const esc = (v: string | number): string => {
+    const s = String(v);
+    const formulaChars = ['=', '+', '-', '@', '\t', '\r'];
+    const needsFormulaEscape = formulaChars.some((c) => s.startsWith(c));
+    const needsQuoting = needsFormulaEscape || s.includes(',') || s.includes('"') || s.includes('\n') || s.includes('\r');
+    const safe = needsFormulaEscape ? `'${s}` : s;
+    return needsQuoting ? `"${safe.replace(/"/g, '""')}"` : safe;
+  };
+
+  const header = [
+    'Month',
+    'Projected Income',
+    'Projected Expenses',
+    'Projected FCF',
+    'Actual Income',
+    'Actual Expenses',
+    'Actual FCF',
+    'Variance Impact',
+  ].map(esc).join(',');
+
+  const rows = forecast.map((m) => {
+    const label = new Date(
+      Date.UTC(Number(m.month.split('-')[0]), Number(m.month.split('-')[1]) - 1, 1)
+    ).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+    return [
+      label,
+      m.projectedIncome.toFixed(2),
+      m.projectedExpenses.toFixed(2),
+      m.projectedFreeCashFlow.toFixed(2),
+      m.actualIncome?.toFixed(2) ?? '',
+      m.actualExpenses?.toFixed(2) ?? '',
+      m.actualFreeCashFlow?.toFixed(2) ?? '',
+      m.varianceImpact.toFixed(2),
+    ].map(esc).join(',');
+  });
+
+  return [header, ...rows].join('\n');
 }
