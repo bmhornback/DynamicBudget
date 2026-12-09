@@ -301,6 +301,9 @@ export default function ProFormaDashboard({ inputs, breakdown }: ProFormaDashboa
     setIncomeGrowth(0);
     setExpenseGrowth(0);
     clearProFormaState();
+    window.setTimeout(() => {
+      clearProFormaState();
+    }, 600);
   }, []);
 
   // ── CSV export ─────────────────────────────────────────────────────────

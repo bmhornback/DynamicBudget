@@ -310,12 +310,24 @@ describe('exportForecastAsCSV', () => {
         cumulativeProjectedFreeCashFlow: 2000,
         cumulativeVarianceImpact: 100,
       },
+      {
+        month: '2026-03',
+        projectedIncome: 8000,
+        projectedExpenses: 9000,
+        projectedFreeCashFlow: -1000,
+        actualIncome: 7800,
+        actualExpenses: 9100,
+        actualFreeCashFlow: -1300,
+        varianceImpact: -300,
+        cumulativeProjectedFreeCashFlow: 1000,
+        cumulativeVarianceImpact: -200,
+      },
     ];
 
     const csv = exportForecastAsCSV(rows);
     const lines = csv.split('\n');
 
-    expect(lines).toHaveLength(3); // header + 2 data rows
+    expect(lines).toHaveLength(4); // header + 3 data rows
     expect(lines[0]).toMatch(/Month.*Projected Income/);
     expect(lines[1]).toMatch(/Jan 2026/);
     expect(lines[1]).toMatch(/8000\.00/);
@@ -325,5 +337,9 @@ describe('exportForecastAsCSV', () => {
     const febCols = lines[2].split(',');
     expect(febCols[5]).toBe(''); // actual expenses empty
     expect(febCols[6]).toBe(''); // actual FCF empty
+    expect(lines[3]).toMatch(/Mar 2026/);
+    expect(lines[3]).toContain("\"'-1000.00\"");
+    expect(lines[3]).toContain("\"'-1300.00\"");
+    expect(lines[3]).toContain("\"'-300.00\"");
   });
 });

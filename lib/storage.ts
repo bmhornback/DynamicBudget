@@ -798,6 +798,15 @@ export function clearProFormaState(): void {
  *          Actual Income, Actual Expenses, Actual FCF, Variance Impact
  */
 export function exportForecastAsCSV(forecast: ProFormaMonthlyProjection[]): string {
+  const esc = (v: string | number): string => {
+    const s = String(v);
+    const formulaChars = ['=', '+', '-', '@', '\t', '\r'];
+    const needsFormulaEscape = formulaChars.some((c) => s.startsWith(c));
+    const needsQuoting = needsFormulaEscape || s.includes(',') || s.includes('"') || s.includes('\n') || s.includes('\r');
+    const safe = needsFormulaEscape ? `'${s}` : s;
+    return needsQuoting ? `"${safe.replace(/"/g, '""')}"` : safe;
+  };
+
   const header = [
     'Month',
     'Projected Income',
@@ -807,7 +816,7 @@ export function exportForecastAsCSV(forecast: ProFormaMonthlyProjection[]): stri
     'Actual Expenses',
     'Actual FCF',
     'Variance Impact',
-  ].join(',');
+  ].map(esc).join(',');
 
   const rows = forecast.map((m) => {
     const label = new Date(
@@ -823,7 +832,7 @@ export function exportForecastAsCSV(forecast: ProFormaMonthlyProjection[]): stri
       m.actualExpenses?.toFixed(2) ?? '',
       m.actualFreeCashFlow?.toFixed(2) ?? '',
       m.varianceImpact.toFixed(2),
-    ].join(',');
+    ].map(esc).join(',');
   });
 
   return [header, ...rows].join('\n');
