@@ -88,6 +88,11 @@ describe('taxCalculations', () => {
       expect(result).toBeCloseTo(2745, 0);
     });
 
+    it('should use the published New York 2027 bracket thresholds', () => {
+      expect(stateIncomeTaxEstimate(215400, 'NY', 'single', 0)).toBeCloseTo(11924.95, 2);
+      expect(stateIncomeTaxEstimate(1077550, 'NY', 'single', 0)).toBeCloseTo(70982.23, 2);
+    });
+
     it('should account for 401k pre-tax deduction for state tax', () => {
       const resultWithout = stateIncomeTaxEstimate(50000, 'GA', 'single', 0);
       const resultWith = stateIncomeTaxEstimate(50000, 'GA', 'single', 10000);
