@@ -857,9 +857,31 @@ export function loadAuthUser(): AuthUser | null {
   try {
     const stored = localStorage.getItem(AUTH_USER_KEY);
     if (!stored) return null;
-    const data = JSON.parse(stored) as Partial<AuthUser>;
-    if (!data.provider || !data.token || !data.username) return null;
-    return data as AuthUser;
+    const data = JSON.parse(stored) as Partial<AuthUser> | null;
+    if (!data || typeof data !== 'object') return null;
+
+    if (data.provider !== 'github') return null;
+    if (
+      typeof data.userId !== 'string' || !data.userId ||
+      typeof data.username !== 'string' || !data.username ||
+      typeof data.displayName !== 'string' || !data.displayName ||
+      typeof data.token !== 'string' || !data.token ||
+      typeof data.signedInAt !== 'string' || !data.signedInAt
+    ) {
+      return null;
+    }
+
+    if (data.avatarUrl !== null && typeof data.avatarUrl !== 'string') return null;
+
+    return {
+      provider: 'github',
+      userId: data.userId,
+      username: data.username,
+      displayName: data.displayName,
+      avatarUrl: data.avatarUrl,
+      token: data.token,
+      signedInAt: data.signedInAt,
+    };
   } catch (error) {
     console.warn('Failed to load auth user:', error);
     return null;

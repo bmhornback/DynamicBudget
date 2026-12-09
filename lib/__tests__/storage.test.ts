@@ -220,6 +220,10 @@ describe('pro forma state persistence', () => {
         clear: () => { store = {}; },
       },
     });
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: globalThis,
+    });
   });
 
   it('returns null when nothing is stored', () => {
@@ -402,6 +406,17 @@ describe('auth user persistence', () => {
     globalThis.localStorage.setItem(
       'dynamicbudget_auth_user',
       JSON.stringify({ provider: 'github', userId: '1' }) // missing token + username
+    );
+    expect(loadAuthUser()).toBeNull();
+  });
+
+  it('returns null when provider is not github', () => {
+    globalThis.localStorage.setItem(
+      'dynamicbudget_auth_user',
+      JSON.stringify({
+        ...mockUser,
+        provider: 'google',
+      })
     );
     expect(loadAuthUser()).toBeNull();
   });
